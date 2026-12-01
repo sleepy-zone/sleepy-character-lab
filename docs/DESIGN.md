@@ -1,6 +1,6 @@
 # SleepyZone Character Lab — 设计文档
 
-- 状态：Draft v6.1 — 用户修订版角色卡提示词 + 图片预览/复制 + 衍生库组合
+- 状态：Draft v6.2 — 共享提示词模块 + 用户修订版角色卡 + 图片预览/复制 + 衍生库组合
 - 日期：2026-11-30
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 交付形态：DSH 插件 + 独立站点的内容源

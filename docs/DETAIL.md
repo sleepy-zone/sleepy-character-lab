@@ -79,8 +79,23 @@ SleepyZone Character Lab 是 DeepSeek Harness 里的初始角色卡生成器。
 - 非露骨、非性化
 - 初始内衣固定
 - 只返回填写后的模板
-- 每次补全会随机选择名字、地域、年龄、脸型、发型、体型、性格、主题和妆容方向
-- 用户已明确填写的内容保留；空白或模板默认值会被随机方向替换
+- 模型依据已有设定推导空缺字段，保留已填内容
+
+## 修改提示词
+
+角色模板、预设词和提示词组装都在 [prompts.js](../prompts.js)。
+
+| 想改的内容 | 对应位置 |
+| --- | --- |
+| 新建角色的默认字段 | `DEFAULT_CHARACTER_TEMPLATE` |
+| 从旧角色资料转换出的模板 | `legacyTemplate` |
+| 初始角色卡的版式、妆发、用光与补充要求 | `buildCardPrompt` |
+| 衍生图的选项文案和描述 | `HAIR_LIBRARY` 到 `EXPRESSION_LIBRARY`。已有选项的 `id` 用于关联历史记录，改文案可直接改 `name` 和 `prompt` |
+| 衍生图的参考图规则、默认描述和出图要求 | `buildLookPrompt` |
+| 角色补全的规则 | `buildTemplateFillPrompt` |
+| Codex 生图的外层指令 | `buildCodexImagePrompt` |
+
+修改后重载插件，让面板和宿主一起读取新版文件。模型名称与思考强度在 `index.js` 的 Codex 调用参数里。
 
 ## 已移除
 

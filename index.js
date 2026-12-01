@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { buildCodexImagePrompt, buildTemplateFillPrompt } from './prompts.js'
 
 const API = '/plugin/sleepy-character-lab/api'
 const MAX_JSON_BODY = 8 * 1024 * 1024
@@ -329,17 +330,7 @@ async function generateWithCodex(prompt, referenceImageId) {
   await fs.mkdir(root, { recursive: true })
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-codex-'))
   const started = Date.now()
-  const instruction = [
-    'You are an image generation worker.',
-    'Use the image generation tool exactly once to produce one image.',
-    'Do not use shell commands, file editing, browser tools, or any other tool.',
-    'Do not ask questions. Do not explain.',
-    'After generating the image, reply with only the absolute path of the generated image.',
-    referenceImageId ? 'A reference image is attached. It is the base character card: preserve the same face, bone structure, hair, skin, body proportions and simple underwear. Do not copy the card layout.' : '',
-    '',
-    'Image prompt:',
-    prompt,
-  ].join('\n')
+  const instruction = buildCodexImagePrompt(prompt, Boolean(referenceImageId))
   const command = await resolveCodexCommand()
   const args = [
     'exec',
@@ -387,17 +378,7 @@ async function generateWithCodex(prompt, referenceImageId) {
 async function fillTemplateWithCodex(template) {
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-template-'))
   const outFile = path.join(workdir, 'filled-template.txt')
-  const instruction = [
-    '你是角色卡模板填写助手。',
-    '保留模板的【区块】和“字段：值”格式，补全空字段；旧格式不要改。',
-    '只输出填写后的完整模板，不要解释，不要 markdown 代码块。',
-    '以用户已填写的设定为依据，保留每个有值的字段。结合角色的气质与核心主题，自行构思一位原创成年角色，推导空缺的名字、五官、发型、身形与妆容，让这些特征彼此呼应。',
-    '默认角色为亚洲成年女性；使用非露骨、非性化的描述。',
-    '女性默认按清透柔美的日系电影女主角选角。依据已有脸型，分别给出正面眉眼与下颌的关系、侧面鼻尖与唇颏的线条，让淡妆和放松表情下的五官也有吸引力。补全时围绕已有脸型写出最出彩的一处五官，以及另一处如何衬托它，例如明亮上挑的眼睛配舒展的平眉。正面与侧面的轮廓都要协调。标志栏取一项侧面也容易辨认的细节，例如收在耳垂下方的发尾。各栏彼此呼应，避免为每张脸都添加痣或雀斑。妆容围绕一处重点，皮肤描述保留底色与局部质感。',
-    '初始服装固定为简单的素色运动内衣和短裤，不要设计外衣。',
-    '模板：',
-    template,
-  ].join('\n')
+  const instruction = buildTemplateFillPrompt(template)
   const command = await resolveCodexCommand()
   const args = [
     'exec',
@@ -446,6 +427,16 @@ export function apply(ctx, config) {
           }
           const url = new URL(req.url || '/', 'http://localhost')
           const sub = url.pathname.slice(API.length).replace(/\/+$/, '') || '/'
+
+          if (req.method === 'GET' && sub === '/prompts.js') {
+            const source = await fs.readFile(new URL('./prompts.js', import.meta.url))
+            res.writeHead(200, {
+              'content-type': 'text/javascript; charset=utf-8',
+              'cache-control': 'no-store',
+              'content-length': source.length,
+            })
+            return res.end(source)
+          }
 
           if (req.method === 'GET' && sub === '/library') {
             return sendJson(res, 200, await readLibrary())
