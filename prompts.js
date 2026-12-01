@@ -8,50 +8,19 @@ export const DEFAULT_CHARACTER_TEMPLATE = `【基础信息】
 地域：东亚
 身高：
 
-【脸】
-脸型：
-眼睛：
-眉毛：
-鼻子：
-嘴唇：
+【外形】
+脸：
 发型：
-发色：
-发质：
-标志：
-
-【妆容】
-底妆：轻薄半哑光，保留毛孔和真实皮肤纹理
-眉妆：自然毛流眉，低饱和
-眼妆：低饱和大地色，干净层次
-睫毛 / 眼线：自然纤长睫毛，细眼线
-腮红：低饱和薄腮红
-唇妆：玫瑰豆沙或裸粉，自然唇纹
-美甲：裸粉色短甲，干净修整
-
-【皮肤】
-面部肤色：白皙自然
-面部肤质：细腻，保留真实毛孔、绒毛和轻微肤色不均
-身体肤色：
-身体肤质：
-光泽：自然柔光，不油光
+皮肤：
+妆容：
 
 【身体】
-肩：
-胸部：
-腰：
-胯：
-腿：
-手：
-脚：
+身材：
 
 【气质】
 性格：
 核心主题：
-
-【初始服装】
-素色运动内衣 + 平角短裤
 `
-
 function parseField(template, label) {
   const match = new RegExp('^[ \\t]*' + label + '[ \\t]*[：:][ \\t]*(.*)$', 'm').exec(template || '')
   return match ? match[1].trim().split(/[\n【]/)[0].trim() : ''
@@ -61,6 +30,76 @@ export function parseName(template) {
   const value = parseField(template, '名字')
   if (!value || /^(性别|年龄|地域|身高|【|初始)/.test(value)) return '未命名角色'
   return value
+}
+
+function field(template, label) {
+  return parseField(template, label)
+}
+
+function compact(values) {
+  return values.map((value) => (value || '').trim()).filter(Boolean).join('，')
+}
+
+export function condenseTemplate(template) {
+  if (!template || template.includes('【外形】')) return template
+  const face = compact([
+    field(template, '脸型'),
+    field(template, '眼睛'),
+    field(template, '眉毛'),
+    field(template, '鼻子'),
+    field(template, '嘴唇'),
+  ])
+  const mark = field(template, '标志')
+  const hair = compact([
+    field(template, '发型'),
+    field(template, '发色'),
+    field(template, '发质'),
+  ])
+  const skin = compact([
+    field(template, '面部肤色'),
+    field(template, '面部肤质'),
+    field(template, '身体肤色'),
+    field(template, '身体肤质'),
+    field(template, '光泽'),
+  ])
+  const makeup = compact([
+    field(template, '底妆'),
+    field(template, '眉妆'),
+    field(template, '眼妆'),
+    field(template, '睫毛 / 眼线'),
+    field(template, '腮红'),
+    field(template, '唇妆'),
+    field(template, '美甲'),
+  ])
+  const body = compact([
+    field(template, '肩'),
+    field(template, '胸部'),
+    field(template, '腰'),
+    field(template, '胯'),
+    field(template, '腿'),
+    field(template, '手'),
+    field(template, '脚'),
+  ])
+  return `【基础信息】
+名字：${field(template, '名字')}
+性别：${field(template, '性别') || '女'}
+年龄：${field(template, '年龄') || '24'}
+地域：${field(template, '地域') || '东亚'}
+身高：${field(template, '身高')}
+
+【外形】
+脸：${face}${mark ? '，标志：' + mark : ''}
+发型：${hair}
+皮肤：${skin}
+妆容：${makeup}
+
+【身体】
+身材：${body}
+
+【气质】
+性格：${field(template, '性格')}
+核心主题：${field(template, '核心主题')}
+`
 }
 
 export function legacyTemplate(raw) {
@@ -370,6 +409,10 @@ function replaceAppearanceField(template, label, value, force) {
 
 export function seedAppearance(template, variation, force = false) {
   const fields = {
+    '脸': compact([variation.face, variation.eyes, variation.lips]) + (variation.mark ? '，标志：' + variation.mark : ''),
+    '发型': variation.hair,
+    '皮肤': compact([variation.faceTone, variation.faceTexture]),
+    '妆容': compact([variation.base, variation.eyeMakeup, variation.lipMakeup]),
     '脸型': variation.face,
     '眼睛': variation.eyes,
     '眉毛': variation.brows,
@@ -494,8 +537,8 @@ export function buildTemplateFillPrompt(template, options = {}) {
     '保留模板的【区块】和“字段：值”格式，补全空字段；旧格式不要改。',
     '只输出填写后的完整模板，不要解释，不要 markdown 代码块。',
     appearanceOnly
-      ? '本次只重写【脸】【妆容】【皮肤】三节，其他已填写内容保持不变；让这三节围绕一个新外观方向展开。'
-      : '以用户已填写的设定为依据，保留有值的字段；有值的五官、妆容和皮肤字段不要改写。',
+      ? '本次只重写【外形】里的脸、发型、皮肤、妆容，其他已填写内容保持不变；让这四项围绕一个新外观方向展开。'
+      : '以用户已填写的设定为依据，保留有值的字段；有值的五官、发型、妆容和皮肤字段不要改写。',
     '本次外观方向（只用于这三节，不要写进模板正文）：' + variation.face + '；' + variation.eyes + '；' + variation.lips + '；' + variation.lipMakeup,
     '如果你需要补全空缺的五官、妆容或皮肤字段，围绕上述方向展开，让它们彼此协调。',
     '默认角色为亚洲成年女性；使用非露骨、非性化的描述。',

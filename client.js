@@ -418,9 +418,10 @@ window.__ModuleLoader__.load({
     }
 
     function normalizeCharacter(raw) {
-      const template = typeof raw?.template === 'string' && raw.template.trim()
+      const source = typeof raw?.template === 'string' && raw.template.trim()
         ? raw.template
         : prompts.legacyTemplate(raw || {})
+      const template = prompts.condenseTemplate(source)
       return {
         schemaVersion: 1,
         id: raw?.id || uid('char'),
