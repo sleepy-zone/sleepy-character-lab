@@ -1,6 +1,6 @@
 # SleepyZone Character Lab — 设计文档
 
-- 状态：Draft v6.4 — 简化生图提示词 + 可重掷外观 + 衍生库组合
+- 状态：Draft v6.6 — 极简生图提示词 + 可重掷外观 + 衍生库组合
 - 日期：2026-11-30
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 交付形态：DSH 插件 + 独立站点的内容源
