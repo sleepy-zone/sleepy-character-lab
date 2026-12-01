@@ -375,10 +375,10 @@ async function generateWithCodex(prompt, referenceImageId) {
   }
 }
 
-async function fillTemplateWithCodex(template) {
+async function fillTemplateWithCodex(template, appearanceOnly = false) {
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-template-'))
   const outFile = path.join(workdir, 'filled-template.txt')
-  const instruction = buildTemplateFillPrompt(template)
+  const instruction = buildTemplateFillPrompt(template, { appearanceOnly })
   const command = await resolveCodexCommand()
   const args = [
     'exec',
@@ -465,10 +465,11 @@ export function apply(ctx, config) {
             if (filling) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个模板补全任务在运行' } })
             const body = await readJson(req, 16 * 1024)
             const template = typeof body.template === 'string' ? body.template.trim() : ''
+            const appearanceOnly = body.appearanceOnly === true
             if (!template) return sendJson(res, 400, { error: { code: 'missing-template', message: '缺少模板' } })
             filling = true
             try {
-              const filled = await fillTemplateWithCodex(template)
+              const filled = await fillTemplateWithCodex(template, appearanceOnly)
               return sendJson(res, 200, { template: filled })
             } catch (error) {
               const status = typeof error?.status === 'number' ? error.status : 502

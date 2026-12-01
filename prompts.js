@@ -200,6 +200,209 @@ export const EXPRESSION_LIBRARY = [
   { id: 'soft', name: '放松', prompt: '放松表情，嘴唇自然' },
 ]
 
+const APPEARANCE_VARIATIONS = [
+  {
+    face: '鹅蛋脸，颧骨柔和，下颌线轻收',
+    eyes: '明亮的杏眼，双眼皮，卧蚕清晰',
+    brows: '自然毛流平眉，眉色比发色略浅',
+    nose: '鼻梁直，鼻尖小而圆',
+    lips: '薄厚适中的玫瑰唇，唇峰柔和',
+    hair: '黑色长直发，中分，发尾过胸',
+    hairColor: '自然黑',
+    hairTexture: '顺直，发丝有细软光泽',
+    mark: '左耳垂下一颗小痣',
+    base: '轻薄半哑光底妆，保留鼻翼和脸颊纹理',
+    browMakeup: '自然毛流眉，眉尾轻扫',
+    eyeMakeup: '低饱和灰棕眼影，眼尾轻晕',
+    lash: '纤长自然睫毛，细内眼线',
+    blush: '低饱和粉杏色薄腮红',
+    lipMakeup: '玫瑰豆沙唇，保留自然唇纹',
+    nails: '裸粉色短甲，边缘干净',
+    faceTone: '白皙自然，面颊有轻微血色',
+    faceTexture: '细腻，保留毛孔、绒毛和少量肤色不均',
+    bodyTone: '与面部一致，肩颈略浅',
+    bodyTexture: '真实细腻，肘膝处有自然色差',
+    sheen: '自然柔光，鼻尖和颧骨有细小高光',
+  },
+  {
+    face: '心形脸，额头舒展，下巴小巧',
+    eyes: '偏圆的鹿眼，虹膜清亮',
+    brows: '细弯眉，眉峰柔和',
+    nose: '小巧上翘的鼻尖，鼻梁短而直',
+    lips: '柔软的花瓣唇，唇珠明显',
+    hair: '深棕色长卷发，大波浪',
+    hairColor: '深棕',
+    hairTexture: '蓬松微卷，发尾有层次',
+    mark: '右眼下方一颗浅色小痣',
+    base: '水润轻薄底妆，保留真实皮肤质感',
+    browMakeup: '浅棕细弯眉，边缘柔化',
+    eyeMakeup: '淡粉棕眼影，眼中提亮',
+    lash: '自然卷翘睫毛，眼尾细线',
+    blush: '蜜桃色腮红，集中在面中',
+    lipMakeup: '裸粉水光唇，轻微透明感',
+    nails: '奶白色短甲，圆润修整',
+    faceTone: '暖白皮，面颊偏粉',
+    faceTexture: '柔软细腻，保留绒毛和轻微红血丝',
+    bodyTone: '与面部一致，关节处略深',
+    bodyTexture: '柔软真实，有自然光泽',
+    sheen: '柔光，唇部和眼窝有细腻高光',
+  },
+  {
+    face: '偏长脸，颧骨清晰，下颌角利落',
+    eyes: '细长丹凤眼，眼尾微挑',
+    brows: '野生剑眉，毛流感明显',
+    nose: '鼻梁高直，鼻尖清晰',
+    lips: '薄唇，唇线利落',
+    hair: '黑色长直发，侧分，发尾齐腰',
+    hairColor: '冷调黑',
+    hairTexture: '垂顺，发丝偏硬有光泽',
+    mark: '右侧眉尾有极浅的断眉',
+    base: '半哑光底妆，保留骨相阴影',
+    browMakeup: '野生眉，眉峰清晰',
+    eyeMakeup: '冷棕眼影，眼尾拉长',
+    lash: '根根分明的睫毛，细上扬眼线',
+    blush: '低饱和豆沙腮红，斜扫',
+    lipMakeup: '冷调玫瑰唇，哑光质地',
+    nails: '酒红色短甲，干净利落',
+    faceTone: '冷白皮，轮廓处阴影自然',
+    faceTexture: '细腻但有真实毛孔，颧骨处微干',
+    bodyTone: '与面部一致，偏冷调',
+    bodyTexture: '紧致真实，膝盖和手肘有自然纹理',
+    sheen: '克制的柔光，颧骨和鼻梁有细高光',
+  },
+  {
+    face: '偏圆的柔和脸型，面颊饱满',
+    eyes: '圆润的小鹿眼，眼距略宽',
+    brows: '浅色柔眉，弧度平缓',
+    nose: '短鼻，鼻头圆润',
+    lips: '饱满圆唇，唇色自然',
+    hair: '栗棕色齐肩短发，发尾外翻',
+    hairColor: '栗棕',
+    hairTexture: '柔软蓬松，发尾微卷',
+    mark: '左脸颊有一粒浅褐色小痣',
+    base: '轻透水光底妆，保留面颊绒毛',
+    browMakeup: '浅棕柔眉，边缘轻扫',
+    eyeMakeup: '低饱和杏色眼影，卧蚕提亮',
+    lash: '自然短密睫毛，几乎无眼线',
+    blush: '杏粉色腮红，横向轻扫',
+    lipMakeup: '蜜桃裸色唇，水润',
+    nails: '裸杏色短甲，圆润',
+    faceTone: '暖白皮，面颊有自然红润',
+    faceTexture: '柔软，保留毛孔和细小绒毛',
+    bodyTone: '与面部一致，偏暖',
+    bodyTexture: '柔软真实，肩臂有自然光',
+    sheen: '柔和自然光，面中饱满',
+  },
+  {
+    face: '方圆脸，轮廓利落，面颊有体积',
+    eyes: '上扬的凤眼，眼神直接',
+    brows: '自然粗眉，眉尾收窄',
+    nose: '直鼻，鼻翼窄',
+    lips: '偏厚的哑光唇，唇峰圆润',
+    hair: '深棕长发，低马尾，鬓角留碎发',
+    hairColor: '深棕黑',
+    hairTexture: '顺滑，发尾有轻微弧度',
+    mark: '右耳前有一小段浅色发际线',
+    base: '哑光底妆，保留真实肤质',
+    browMakeup: '自然粗眉，毛流向上',
+    eyeMakeup: '大地色眼影，眼尾加深',
+    lash: '浓密但自然的睫毛，细眼线',
+    blush: '焦糖色腮红，低位斜扫',
+    lipMakeup: '砖玫瑰唇，哑光',
+    nails: '深豆沙色短甲',
+    faceTone: '自然暖白皮，轮廓有阴影',
+    faceTexture: '真实，有毛孔和轻微肤色不均',
+    bodyTone: '与面部一致，肩颈偏暖',
+    bodyTexture: '紧实真实，肘膝处略深',
+    sheen: '低饱和柔光，面部不过度出油',
+  },
+  {
+    face: '鹅蛋脸，面部骨骼轻，轮廓干净',
+    eyes: '清冷的灰蓝色杏眼，双眼皮窄',
+    brows: '浅灰棕细眉，弧度平缓',
+    nose: '鼻梁细直，鼻尖微翘',
+    lips: '薄而柔软的裸粉唇',
+    hair: '银灰色中长发，发尾微卷',
+    hairColor: '银灰',
+    hairTexture: '细软，发丝有冷调光泽',
+    mark: '左眉上方有一道很浅的旧痕',
+    base: '冷调轻薄底妆，保留真实毛孔',
+    browMakeup: '灰棕细眉，边缘柔化',
+    eyeMakeup: '冷灰眼影，眼尾轻扫',
+    lash: '纤长睫毛，极细眼线',
+    blush: '冷粉色薄腮红',
+    lipMakeup: '裸粉唇，轻微水光',
+    nails: '透明裸色短甲',
+    faceTone: '冷白皮，面颊偏淡',
+    faceTexture: '细腻但保留真实纹理和绒毛',
+    bodyTone: '与面部一致，偏冷白',
+    bodyTexture: '细腻真实，肩颈可见自然阴影',
+    sheen: '冷调柔光，鼻梁和唇峰有细高光',
+  },
+]
+
+const DEFAULT_APPEARANCE_VALUES = {
+  '底妆': '轻薄半哑光，保留毛孔和真实皮肤纹理',
+  '眉妆': '自然毛流眉，低饱和',
+  '眼妆': '低饱和大地色，干净层次',
+  '睫毛 / 眼线': '自然纤长睫毛，细眼线',
+  '腮红': '低饱和薄腮红',
+  '唇妆': '玫瑰豆沙或裸粉，自然唇纹',
+  '美甲': '裸粉色短甲，干净修整',
+  '面部肤色': '白皙自然',
+  '面部肤质': '细腻，保留真实毛孔、绒毛和轻微肤色不均',
+  '光泽': '自然柔光，不油光',
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function replaceAppearanceField(template, label, value, force) {
+  const re = new RegExp('^(' + escapeRegExp(label) + '[ \\t]*[：:][ \\t]*)([^\\n]*)$', 'm')
+  return template.replace(re, (line, prefix, current) => {
+    const trimmed = current.trim()
+    const isDefault = DEFAULT_APPEARANCE_VALUES[label] && trimmed === DEFAULT_APPEARANCE_VALUES[label]
+    if (force || !trimmed || isDefault) return prefix + value
+    return line
+  })
+}
+
+export function seedAppearance(template, variation, force = false) {
+  const fields = {
+    '脸型': variation.face,
+    '眼睛': variation.eyes,
+    '眉毛': variation.brows,
+    '鼻子': variation.nose,
+    '嘴唇': variation.lips,
+    '发型': variation.hair,
+    '发色': variation.hairColor,
+    '发质': variation.hairTexture,
+    '标志': variation.mark,
+    '底妆': variation.base,
+    '眉妆': variation.browMakeup,
+    '眼妆': variation.eyeMakeup,
+    '睫毛 / 眼线': variation.lash,
+    '腮红': variation.blush,
+    '唇妆': variation.lipMakeup,
+    '美甲': variation.nails,
+    '面部肤色': variation.faceTone,
+    '面部肤质': variation.faceTexture,
+    '身体肤色': variation.bodyTone,
+    '身体肤质': variation.bodyTexture,
+    '光泽': variation.sheen,
+  }
+  let next = template
+  for (const [label, value] of Object.entries(fields)) {
+    next = replaceAppearanceField(next, label, value, force)
+  }
+  return next
+}
+
+function pickAppearance() {
+  return APPEARANCE_VARIATIONS[Math.floor(Math.random() * APPEARANCE_VARIATIONS.length)]
+}
+
 // 用户可复制的提示词
 export function buildCardPrompt(character) {
   const template = character.template || ''
@@ -283,16 +486,22 @@ export function buildCodexImagePrompt(prompt, hasReferenceImage) {
   ].join('\n')
 }
 
-export function buildTemplateFillPrompt(template) {
+export function buildTemplateFillPrompt(template, options = {}) {
+  const appearanceOnly = Boolean(options.appearanceOnly)
+  const variation = pickAppearance()
+  const prepared = seedAppearance(template, variation, appearanceOnly)
   return [
     '你是角色卡模板填写助手。',
     '保留模板的【区块】和“字段：值”格式，补全空字段；旧格式不要改。',
     '只输出填写后的完整模板，不要解释，不要 markdown 代码块。',
-    '以用户已填写的设定为依据，保留每个有值的字段。结合角色的气质与核心主题，自行构思一位原创成年角色，推导空缺的名字、五官、发型、身形与妆容，让这些特征彼此呼应。',
+    appearanceOnly
+      ? '本次只重写【脸】【妆容】【皮肤】三节，其他已填写内容保持不变；让这三节围绕一个新外观方向展开。'
+      : '以用户已填写的设定为依据，保留有值的字段；有值的五官、妆容和皮肤字段不要改写。',
+    '本次外观方向（只用于这三节，不要写进模板正文）：' + variation.face + '；' + variation.eyes + '；' + variation.lips + '；' + variation.lipMakeup,
+    '如果你需要补全空缺的五官、妆容或皮肤字段，围绕上述方向展开，让它们彼此协调。',
     '默认角色为亚洲成年女性；使用非露骨、非性化的描述。',
-    '女性默认按清透柔美的日系电影女主角选角。依据已有脸型，分别给出正面眉眼与下颌的关系、侧面鼻尖与唇颏的线条，让淡妆和放松表情下的五官也有吸引力。补全时围绕已有脸型写出最出彩的一处五官，以及另一处如何衬托它，例如明亮上挑的眼睛配舒展的平眉。正面与侧面的轮廓都要协调。标志栏取一项侧面也容易辨认的细节，例如收在耳垂下方的发尾。各栏彼此呼应，避免为每张脸都添加痣或雀斑。妆容围绕一处重点，皮肤描述保留底色与局部质感。',
     '初始服装固定为简单的素色运动内衣和短裤，不要设计外衣。',
     '模板：',
-    template,
+    prepared,
   ].join('\n')
 }

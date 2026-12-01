@@ -784,7 +784,8 @@ window.__ModuleLoader__.load({
               h('h2', { className: 'scl-panel-title' }, '角色模板'),
               h('div', { className: 'scl-actions' },
                 h(IconBtn, { label: '复制角色卡提示词', onClick: onCopy, icon: 'copy' }),
-                h(Btn, { onClick: onFill, disabled: filling || generating }, filling ? 'Codex 补全中…' : 'Codex 补全'),
+                h(Btn, { onClick: () => onFill(false), disabled: filling || generating }, filling ? 'Codex 补全中…' : 'Codex 补全'),
+                h(Btn, { onClick: () => onFill(true), disabled: filling || generating }, '换外观'),
               ),
             ),
             h('textarea', {
@@ -923,7 +924,7 @@ window.__ModuleLoader__.load({
 
       const openCharacter = (id) => { setSelectedId(id); setView('editor') }
 
-      const fillTemplate = async () => {
+      const fillTemplate = async (appearanceOnly = false) => {
         if (!selected) return
         setFilling(true)
         notify('Codex 正在补全模板…', 5000)
@@ -932,7 +933,7 @@ window.__ModuleLoader__.load({
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ template: selected.template }),
+            body: JSON.stringify({ template: selected.template, appearanceOnly }),
           })
           if (!response.ok) {
             let message = '模板补全失败（HTTP ' + response.status + '）'
