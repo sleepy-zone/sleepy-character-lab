@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "角色实验室",
+    "description": "SleepyZone Character Lab：角色一致性设计系统。把身份、服装、姿势和提示词拆成可复用的设计结构。",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "角色实验室",
+  "system": "设计系统",
+  "phase": "框架预览",
+  "characters": "角色",
+  "comingSoon": "下一阶段开放"
+}

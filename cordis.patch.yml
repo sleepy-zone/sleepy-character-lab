@@ -1,0 +1,3 @@
+- insert:
+    - id: character-lab
+      name: '@local/sleepy-character-lab'
