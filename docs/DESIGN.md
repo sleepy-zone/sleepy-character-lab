@@ -1,6 +1,6 @@
 # SleepyZone Character Lab — 设计文档
 
-- 状态：Draft v6.8 — 精简角色模板 + 旧模板自动压缩 + 极简生图提示词
+- 状态：Draft v6.9 — 精简角色模板 + 恢复固定角色卡版式
 - 日期：2026-11-30
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 交付形态：DSH 插件 + 独立站点的内容源
