@@ -343,6 +343,8 @@ async function generateWithCodex(prompt, referenceImageId) {
   const command = await resolveCodexCommand()
   const args = [
     'exec',
+    '-m', 'gpt-6-sol',
+    '-c', 'model_reasoning_effort="low"',
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',
@@ -382,47 +384,14 @@ async function generateWithCodex(prompt, referenceImageId) {
   }
 }
 
-const VARIATION_POOL = {
-  names: ['林知夏', '沈照', '顾清禾', '许棠', '周砚', '苏晚', '程雾', '唐栀', '陆听澜', '叶芷', '江遥', '温以宁', '宋栖', '裴青', '闻溪', '白露', '夏至', '简宁', '池雨', '谢桥'],
-  regions: ['杭州', '成都', '厦门', '青岛', '苏州', '重庆', '南京', '广州', '台北', '昆明'],
-  ages: ['22', '23', '25', '26', '27', '28', '29', '30'],
-  faces: ['鹅蛋脸，下颌线清晰', '偏圆的柔和脸型，面颊饱满', '长脸，颧骨清晰', '心形脸，下巴尖而柔和', '偏方的脸型，轮廓利落'],
-  hairs: ['黑色长直发，中分', '深棕色长卷发，大波浪', '黑色中长直发，侧分', '深棕齐肩发，微卷', '黑色低马尾，鬓角留碎发', '黑色盘发，发髻松散'],
-  bodies: ['偏瘦，肩窄', '匀称，肩宽适中', '柔和，曲线明显', '高挑，四肢修长', '运动型，肩背舒展'],
-  personalities: ['冷静、克制、观察力强', '温柔、慢热、有一点固执', '自信、直接、行动力强', '安静、敏感、审美敏锐', '松弛、幽默、外冷内热'],
-  themes: ['像海风一样安静的存在', '在城市夜里保持自己的节奏', '把锋利藏在柔和里', '旧书店里走出来的女孩', '雨停之后的第一束光'],
-  makeups: ['轻薄半哑光底妆，低饱和大地色眼影，玫瑰豆沙唇', '水润底妆，细眼线，裸粉唇，轻微腮红', '自然毛流眉，淡棕眼影，奶茶色唇，干净短甲'],
-}
-function randomItem(list) { return list[Math.floor(Math.random() * list.length)] }
-function makeVariation() {
-  return {
-    name: randomItem(VARIATION_POOL.names),
-    region: randomItem(VARIATION_POOL.regions),
-    age: randomItem(VARIATION_POOL.ages),
-    face: randomItem(VARIATION_POOL.faces),
-    hair: randomItem(VARIATION_POOL.hairs),
-    body: randomItem(VARIATION_POOL.bodies),
-    personality: randomItem(VARIATION_POOL.personalities),
-    theme: randomItem(VARIATION_POOL.themes),
-    makeup: randomItem(VARIATION_POOL.makeups),
-  }
-}
-
 async function fillTemplateWithCodex(template) {
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-template-'))
   const outFile = path.join(workdir, 'filled-template.txt')
-  const variation = makeVariation()
   const instruction = [
     '你是角色卡模板填写助手。',
     '保留模板的【区块】和“字段：值”格式，补全空字段；旧格式不要改。',
     '只输出填写后的完整模板，不要解释，不要 markdown 代码块。',
-    '随机方向只用于待补内容；先读已有设定，其余细节围绕同一人展开。',
-    '如果字段为空，或仍是模板默认值（如年龄 24、地域 东亚、妆容默认），用本次随机方向替换；用户明确写下的具体内容保留。',
-    `本次名字建议：${variation.name}`,
-    `本次地域：${variation.region}　年龄：${variation.age}（成年）`,
-    `本次脸型：${variation.face}　发型：${variation.hair}　体型：${variation.body}`,
-    `本次性格：${variation.personality}　核心主题：${variation.theme}`,
-    `本次妆容方向：${variation.makeup}`,
+    '以用户已填写的设定为依据，保留每个有值的字段。结合角色的气质与核心主题，自行构思一位原创成年角色，推导空缺的名字、五官、发型、身形与妆容，让这些特征彼此呼应。',
     '默认角色为亚洲成年女性；使用非露骨、非性化的描述。',
     '女性默认按清透柔美的日系电影女主角选角。依据已有脸型，分别给出正面眉眼与下颌的关系、侧面鼻尖与唇颏的线条，让淡妆和放松表情下的五官也有吸引力。补全时围绕已有脸型写出最出彩的一处五官，以及另一处如何衬托它，例如明亮上挑的眼睛配舒展的平眉。正面与侧面的轮廓都要协调。标志栏取一项侧面也容易辨认的细节，例如收在耳垂下方的发尾。各栏彼此呼应，避免为每张脸都添加痣或雀斑。妆容围绕一处重点，皮肤描述保留底色与局部质感。',
     '初始服装固定为简单的素色运动内衣和短裤，不要设计外衣。',
@@ -432,6 +401,8 @@ async function fillTemplateWithCodex(template) {
   const command = await resolveCodexCommand()
   const args = [
     'exec',
+    '-m', 'gpt-6.2-astra',
+    '-c', 'model_reasoning_effort="medium"',
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',

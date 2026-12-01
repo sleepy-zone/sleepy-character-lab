@@ -101,6 +101,7 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-primary, #26251e);
         font: inherit;
         font-size: 11.5px;
+        white-space: nowrap;
         cursor: pointer;
       }
       .scl-btn:hover { background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
@@ -114,8 +115,8 @@ window.__ModuleLoader__.load({
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
         padding: 0;
         border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
         border-radius: var(--dsw-radius-sm, 6px);
@@ -139,7 +140,6 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-card-fill, #fff);
         color: inherit;
         text-align: left;
-        cursor: pointer;
       }
       .scl-char-card:hover { border-color: var(--dsw-alias-border-l2, #d8d4c4); }
       .scl-char-cover {
@@ -152,9 +152,20 @@ window.__ModuleLoader__.load({
       }
       .scl-char-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .scl-char-initial { font-size: 42px; color: var(--dsw-alias-label-tertiary, #807d72); opacity: .5; }
-      .scl-char-body { padding: 12px 14px 14px; }
-      .scl-char-body h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
-      .scl-char-body p { margin: 5px 0 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary, #807d72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .scl-char-body {
+        display: block;
+        width: 100%;
+        padding: 12px 14px 14px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .scl-char-body:hover { background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
+      .scl-char-body strong { display: block; font-size: 14.5px; font-weight: 600; }
+      .scl-char-body span { display: block; margin-top: 5px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary, #807d72); }
       .scl-empty {
         display: flex;
         align-items: center;
@@ -213,6 +224,8 @@ window.__ModuleLoader__.load({
       }
       .scl-panel-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
       .scl-panel-head p { margin: 4px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-panel-head > .scl-actions { justify-content: flex-end; }
+      .scl-panel-title { min-height: 30px; display: flex; align-items: center; }
       .scl-template {
         display: block;
         width: 100%;
@@ -230,6 +243,13 @@ window.__ModuleLoader__.load({
         outline: none;
       }
       .scl-template:focus { border-color: var(--dsw-alias-border-selected, #807d72); }
+      .scl-requirements {
+        display: block;
+        margin-top: 12px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .scl-template.scl-requirements-input { min-height: 76px; margin-top: 5px; font-weight: 400; }
       .scl-preview {
         display: flex;
         align-items: center;
@@ -241,6 +261,43 @@ window.__ModuleLoader__.load({
         overflow: hidden;
       }
       .scl-preview img { display: block; width: 100%; height: auto; }
+      .scl-image-trigger {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-in;
+      }
+      .scl-image-trigger:focus-visible { outline-offset: -3px; }
+      .scl-image-dialog {
+        box-sizing: border-box;
+        width: max-content;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 10px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-lg, 12px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-primary, #26251e);
+      }
+      .scl-image-dialog::backdrop { background: rgba(20, 19, 16, .82); }
+      .scl-image-dialog img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100dvh - 88px);
+        margin: 0 auto;
+        object-fit: contain;
+      }
+      .scl-image-dialog-bar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 8px;
+      }
+      .scl-image-dialog-bar span { font-size: 11px; }
       .scl-preview-empty { padding: 30px; text-align: center; }
       .scl-preview-empty b {
         display: block;
@@ -300,7 +357,7 @@ window.__ModuleLoader__.load({
         font-size: 9px;
         color: var(--dsw-alias-label-tertiary, #807d72);
       }
-      .scl-look-card-bar button {
+      .scl-look-delete {
         padding: 0;
         border: 0;
         background: transparent;
@@ -309,6 +366,7 @@ window.__ModuleLoader__.load({
         font-size: 9px;
         cursor: pointer;
       }
+      .scl-look-delete:disabled { opacity: .45; cursor: not-allowed; }
       @media (max-width: 760px) {
         .scl-look-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
@@ -554,6 +612,7 @@ window.__ModuleLoader__.load({
         schemaVersion: 1,
         id: uid('char'),
         template: defaultTemplate(),
+        imageRequirements: '',
         images: [],
         createdAt: now(),
         updatedAt: now(),
@@ -568,6 +627,7 @@ window.__ModuleLoader__.load({
         schemaVersion: 1,
         id: raw?.id || uid('char'),
         template,
+        imageRequirements: typeof raw?.imageRequirements === 'string' ? raw.imageRequirements : '',
         images: Array.isArray(raw?.images) ? raw.images : [],
         createdAt: raw?.createdAt || now(),
         updatedAt: raw?.updatedAt || now(),
@@ -667,6 +727,7 @@ window.__ModuleLoader__.load({
 
     function buildCardPrompt(character) {
       const template = character.template || ''
+      const imageRequirements = character.imageRequirements?.trim()
       const name = parseName(template)
       const title = name === '未命名角色' ? 'UNNAMED CHARACTER' : name
       const notes = template.split(/\r?\n/)
@@ -688,7 +749,8 @@ window.__ModuleLoader__.load({
         '中栏上下两块各约一半。上块 FULL BODY VIEWS，正面、左侧面、背面三个全身，由左至右等高并列。下块 BODY PROPORTIONS，中央是同套运动装的正面及侧面浅色人体比例线稿，两侧用细引线标身高、肩、胸、腰、胯和腿长。有数字的身体数据须标明“原创设定值”，无资料的部位只标名称。',
         '右栏从上到下严格三块，高度约31%、47%、22%。HEAD VIEWS 一行三幅等大头肩照：正面、四分之三侧面、严格侧面，后两幅均面朝画面左。DETAILS 共三行，首行三幅：眼部、颈肩锁骨、运动内衣正面；次行三幅：上衣侧缝、腰线与裤腰、短裤后侧剪裁；末行四幅：手、双脚、脚后跟、肤纹。窄白缝分隔，细节为中性设定资料。',
         'EXPRESSIONS (6) 横排六幅等宽脸部照片，相同机位、相同裁幅，下方依次印：平静、好奇、紧张、惊讶、坚定、放松。页脚顶边细线，左 SAME PERSON，中 SAME BODY，右 INITIAL CHARACTER CARD。所有视图服装、发型、骨相、身材与肤色统一。',
-        '照明：大型柔光箱靠近镜头轴线、略偏左上，脸下方白板补亮眼窝与下颌；双眼有明亮高光，颧面柔亮，远侧脸颊留浅影，深色头发边缘与背景分明。中长焦透视，背景与肤色分离，织物保留细针纹。四幅白平衡统一。',
+        '照明：大型柔光箱靠近镜头轴线、略偏左上，脸下方白板补亮眼窝与下颌；双眼有明亮高光，颧面柔亮，远侧脸颊留浅影，深色头发边缘与背景分明。中长焦透视，背景与肤色分离，织物保留细针纹。所有视图白平衡统一。',
+        ...(imageRequirements ? ['', '【补充生图要求】', '在固定版式内执行以下要求，要求本身不印在卡面。', imageRequirements] : []),
       ].join('\n')
     }
 
@@ -742,19 +804,90 @@ window.__ModuleLoader__.load({
         notify('已复制角色卡提示词')
         return
       } catch (e) {}
+      const area = document.createElement('textarea')
       try {
-        const area = document.createElement('textarea')
         area.value = text
         area.style.position = 'fixed'
         area.style.opacity = '0'
         document.body.appendChild(area)
         area.select()
-        document.execCommand('copy')
-        area.remove()
+        if (!document.execCommand('copy')) throw new Error('复制提示词失败')
         notify('已复制角色卡提示词')
       } catch (e) {
         notify('复制失败，请手动选择文本')
+      } finally {
+        area.remove()
       }
+    }
+
+    async function fetchClipboardPng(src) {
+      const response = await fetch(src, { credentials: 'same-origin' })
+      if (!response.ok) throw new Error('无法读取图片')
+      const blob = await response.blob()
+      if (blob.type === 'image/png') return blob
+
+      const bitmap = await createImageBitmap(blob)
+      const canvas = document.createElement('canvas')
+      try {
+        canvas.width = bitmap.width
+        canvas.height = bitmap.height
+        canvas.getContext('2d').drawImage(bitmap, 0, 0)
+      } finally {
+        bitmap.close()
+      }
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((png) => png ? resolve(png) : reject(new Error('无法转换为 PNG')), 'image/png')
+      })
+    }
+
+    async function copyImage(src, notify) {
+      if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function') {
+        notify('当前环境不支持复制图片')
+        return
+      }
+      try {
+        // Hand off the fetch promise while the click still grants clipboard access.
+        const png = fetchClipboardPng(src)
+        await Promise.all([
+          png,
+          Promise.resolve().then(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])),
+        ])
+        notify('已复制图片')
+      } catch (error) {
+        notify('复制图片失败，请重试')
+      }
+    }
+
+    function ImageTrigger({ src, alt, onPreview }) {
+      return h('button', {
+        type: 'button',
+        className: 'scl-image-trigger',
+        title: '查看大图',
+        'aria-label': '查看大图：' + alt,
+        onClick: () => onPreview({ src, alt }),
+      }, h('img', { src, alt }))
+    }
+
+    function ImageDialog({ image, onClose }) {
+      const dialog = useRef(null)
+      const [status, setStatus] = useState('')
+      useEffect(() => {
+        if (!dialog.current.open) dialog.current.showModal()
+      }, [])
+      return h('dialog', {
+        className: 'scl-image-dialog',
+        ref: dialog,
+        'aria-label': image.alt + '大图',
+        onClose,
+        onClick: (e) => { if (e.target === e.currentTarget) e.currentTarget.close() },
+      },
+        h('div', { className: 'scl-image-dialog-bar' },
+          h('span', { role: 'status' }, status),
+          h(Btn, { onClick: () => copyImage(image.src, setStatus) }, '复制图片'),
+          h(Btn, { onClick: () => dialog.current.close() }, '关闭'),
+        ),
+        h('img', { src: image.src, alt: image.alt }),
+      )
     }
 
     function PlayIcon({ size = 14 }) {
@@ -790,20 +923,22 @@ window.__ModuleLoader__.load({
       }, children)
     }
 
-    function CharacterCard({ character, imageUrl, onOpen }) {
+    function CharacterCard({ character, imageUrl, onOpen, onPreview }) {
       const name = parseName(character.template)
-      return h('button', { type: 'button', className: 'scl-char-card', onClick: onOpen },
+      return h('article', { className: 'scl-char-card' },
         h('div', { className: 'scl-char-cover' },
-          imageUrl ? h('img', { src: imageUrl, alt: name }) : h('span', { className: 'scl-char-initial' }, name.slice(0, 1)),
+          imageUrl
+            ? h(ImageTrigger, { src: imageUrl, alt: name + '初始角色卡', onPreview })
+            : h('span', { className: 'scl-char-initial' }, name.slice(0, 1)),
         ),
-        h('div', { className: 'scl-char-body' },
-          h('h3', null, name),
-          h('p', null, '初始角色卡'),
+        h('button', { className: 'scl-char-body', type: 'button', onClick: onOpen },
+          h('strong', null, name),
+          h('span', null, '打开角色'),
         ),
       )
     }
 
-    function CharactersView({ characters, imageUrls, onNew, onOpen }) {
+    function CharactersView({ characters, imageUrls, onNew, onOpen, onPreview }) {
       return h('div', null,
         h('div', { className: 'scl-page-head' },
           h('div', null,
@@ -824,6 +959,7 @@ window.__ModuleLoader__.load({
                   character,
                   imageUrl: card ? imageUrls[card.id] : null,
                   onOpen: () => onOpen(character.id),
+                  onPreview,
                 })
               }),
             )
@@ -834,7 +970,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function LookComposer({ character, imageUrls, generating, onGenerate, onDelete }) {
+    function LookComposer({ character, imageUrls, generating, onGenerate, onDelete, onPreview, notify }) {
       const [selection, setSelection] = useState({
         hair: 'keep',
         outfit: 'french',
@@ -887,10 +1023,13 @@ window.__ModuleLoader__.load({
               looks.length
                 ? h('div', { className: 'scl-look-grid' },
                     ...looks.map((asset) => h('figure', { className: 'scl-look-card', key: asset.id },
-                      imageUrls[asset.id] ? h('img', { src: imageUrls[asset.id], alt: '日常角色图' }) : null,
+                      imageUrls[asset.id] ? h(ImageTrigger, { src: imageUrls[asset.id], alt: '日常角色图', onPreview }) : null,
                       h('div', { className: 'scl-look-card-bar' },
                         h('span', null, (asset.look && asset.look.outfitName) || outfitName || '日常'),
-                        h('button', { type: 'button', onClick: () => onDelete(asset.id) }, '删除'),
+                        h('div', { className: 'scl-actions' },
+                          imageUrls[asset.id] && h(IconBtn, { label: '复制图片', icon: 'copy', onClick: () => copyImage(imageUrls[asset.id], notify) }),
+                          h('button', { className: 'scl-look-delete', type: 'button', disabled: generating, onClick: () => onDelete(asset.id) }, '删除'),
+                        ),
                       ),
                     )),
                   )
@@ -899,9 +1038,10 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Editor({ character, imageUrls, filling, generating, generatingLook, onTemplate, onFill, onGenerate, onGenerateLook, onDeleteLook, onCopy, onBack, onDelete, notify }) {
+    function Editor({ character, imageUrls, filling, generating, generatingLook, onTemplate, onRequirements, onFill, onGenerate, onGenerateLook, onDeleteLook, onCopy, onBack, onDelete, onPreview, notify }) {
       const name = parseName(character.template)
       const card = (character.images || []).find((asset) => asset.role === 'card')
+      const cardUrl = card && imageUrls[card.id]
       return h('div', null,
         h('div', { className: 'scl-editor-head' },
           h('div', null,
@@ -910,31 +1050,46 @@ window.__ModuleLoader__.load({
             h('p', { className: 'scl-editor-meta' }, '初始角色卡'),
           ),
           h('div', { className: 'scl-editor-actions' },
-            h(Btn, { onClick: onFill, disabled: filling || generating }, filling ? 'Codex 补全中…' : 'Codex 补全'),
-            h(IconBtn, { label: generating ? '正在生成角色卡' : '生成角色卡', onClick: onGenerate, variant: 'primary', disabled: generating || generatingLook || filling }),
-            h(IconBtn, { label: '复制角色卡提示词', onClick: onCopy, icon: 'copy', disabled: generating }),
-            h(Btn, { onClick: onDelete }, '删除'),
+            h(Btn, { onClick: onDelete, disabled: filling || generating || generatingLook }, '删除'),
           ),
         ),
         h('div', { className: 'scl-workbench' },
           h('section', { className: 'scl-panel' },
             h('div', { className: 'scl-panel-head' },
-              h('div', null, h('h2', null, '角色模板'), h('p', null, '只改文字。分块保留；Codex 补全也基于这个模板。')),
+              h('h2', { className: 'scl-panel-title' }, '角色模板'),
+              h('div', { className: 'scl-actions' },
+                h(IconBtn, { label: '复制角色卡提示词', onClick: onCopy, icon: 'copy' }),
+                h(Btn, { onClick: onFill, disabled: filling || generating }, filling ? 'Codex 补全中…' : 'Codex 补全'),
+              ),
             ),
             h('textarea', {
               className: 'scl-template',
+              'aria-label': '角色模板',
               value: character.template,
               onChange: (e) => onTemplate(e.target.value),
               spellCheck: false,
-              disabled: generating,
+              disabled: filling || generating,
             }),
+            h('label', { className: 'scl-requirements' }, '补充生图要求（选填）',
+              h('textarea', {
+                className: 'scl-template scl-requirements-input',
+                value: character.imageRequirements,
+                onChange: (e) => onRequirements(e.target.value),
+                placeholder: '例如：让肖像的光线更柔和，运动装使用深蓝色。',
+                disabled: generating,
+              }),
+            ),
           ),
           h('section', { className: 'scl-panel' },
             h('div', { className: 'scl-panel-head' },
-              h('div', null, h('h2', null, '初始角色卡'), h('p', null, '全身、脸部、身体比例；初始内衣。')),
+              h('h2', { className: 'scl-panel-title' }, '初始角色卡'),
+              h('div', { className: 'scl-actions' },
+                cardUrl && h(IconBtn, { label: '复制图片', icon: 'copy', onClick: () => copyImage(cardUrl, notify) }),
+                h(Btn, { onClick: onGenerate, variant: 'primary', disabled: generating || generatingLook || filling }, generating ? 'Codex 生成中…' : 'Codex 生成角色卡'),
+              ),
             ),
-            card && imageUrls[card.id]
-              ? h('div', { className: 'scl-preview' }, h('img', { src: imageUrls[card.id], alt: '角色卡' }))
+            cardUrl
+              ? h('div', { className: 'scl-preview' }, h(ImageTrigger, { src: cardUrl, alt: name + '初始角色卡', onPreview }))
               : h('div', { className: 'scl-preview' },
                   h('div', { className: 'scl-preview-empty' },
                     h('b', null, 'CHARACTER CREATION'),
@@ -949,6 +1104,8 @@ window.__ModuleLoader__.load({
           generating: generatingLook || generating,
           onGenerate: onGenerateLook,
           onDelete: onDeleteLook,
+          onPreview,
+          notify,
         }),
       )
     }
@@ -960,6 +1117,7 @@ window.__ModuleLoader__.load({
       const [view, setView] = useState('characters')
       const [selectedId, setSelectedId] = useState(null)
       const [imageUrls, setImageUrls] = useState({})
+      const [previewImage, setPreviewImage] = useState(null)
       const [toast, setToast] = useState('')
       const [filling, setFilling] = useState(false)
       const [generating, setGenerating] = useState(false)
@@ -1218,6 +1376,7 @@ window.__ModuleLoader__.load({
             imageUrls,
             onNew: createCharacter,
             onOpen: openCharacter,
+            onPreview: setPreviewImage,
           }),
           view === 'editor' && selected && h(Editor, {
             key: selected.id,
@@ -1227,6 +1386,7 @@ window.__ModuleLoader__.load({
             generating,
             generatingLook,
             onTemplate: (template) => updateCharacter(selected.id, { template }),
+            onRequirements: (imageRequirements) => updateCharacter(selected.id, { imageRequirements }),
             onFill: fillTemplate,
             onGenerate: generateCard,
             onGenerateLook: generateLook,
@@ -1234,9 +1394,11 @@ window.__ModuleLoader__.load({
             onCopy: () => copyText(buildCardPrompt(selected), notify),
             onBack: () => setView('characters'),
             onDelete: deleteCharacter,
+            onPreview: setPreviewImage,
             notify,
           }),
         ),
+        previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),
         toast ? h('div', { className: 'scl-toast' }, toast) : null,
       )
     }
