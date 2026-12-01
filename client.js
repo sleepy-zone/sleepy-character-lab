@@ -1707,6 +1707,73 @@ window.__ModuleLoader__.load({
       )
     }
 
+    class PanelBoundary extends React.Component {
+      constructor(props) {
+        super(props)
+        this.state = { error: null }
+      }
+      static getDerivedStateFromError(error) {
+        return { error }
+      }
+      componentDidCatch(error, info) {
+        console.error('Character Lab panel error:', error, info)
+      }
+      render() {
+        if (!this.state.error) return this.props.children
+        return h('div', { className: 'scl-root' },
+          h('style', null, CSS),
+          h('div', { className: 'scl-shell' },
+            h('div', { className: 'scl-empty' },
+              h('div', null,
+                h('h2', null, '角色实验室加载失败'),
+                h('p', null, String(this.state.error?.message || this.state.error || '未知错误')),
+              ),
+              h('div', { className: 'scl-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'scl-btn',
+                  onClick: () => window.location.reload(),
+                }, '刷新页面'),
+              ),
+            ),
+          ),
+        )
+      }
+    }
+
+    class AssetBoundary extends React.Component {
+      constructor(props) {
+        super(props)
+        this.state = { error: null }
+      }
+      static getDerivedStateFromError(error) {
+        return { error }
+      }
+      componentDidCatch(error, info) {
+        console.error('Character Lab asset page error:', error, info)
+      }
+      render() {
+        if (!this.state.error) return this.props.children
+        return h('div', { className: 'scl-empty' },
+          h('div', null,
+            h('h2', null, '素材库加载失败'),
+            h('p', null, String(this.state.error?.message || this.state.error || '未知错误')),
+          ),
+          h('div', { className: 'scl-actions' },
+            h('button', {
+              type: 'button',
+              className: 'scl-btn',
+              onClick: () => window.location.reload(),
+            }, '刷新页面'),
+          ),
+        )
+      }
+    }
+
+    function LabRoot() {
+      return h(PanelBoundary, null, h(LabPage))
+    }
+
     function LabPage() {
       const [store, setStore] = useState(null)
       const [loaded, setLoaded] = useState(false)
@@ -2123,7 +2190,7 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('div', { className: 'scl-assets-page', style: { display: tab === 'assets' ? 'block' : 'none' } },
-            h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets' }),
+            h(AssetBoundary, null, h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets' })),
           ),
         ),
         previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),
@@ -2158,7 +2225,7 @@ window.__ModuleLoader__.load({
             name: 'main',
             key: PANEL_ID,
             locale: NS,
-          }, LabPage)
+          }, LabRoot)
         })
       },
     }
