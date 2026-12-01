@@ -1,12 +1,8 @@
 {
   "meta": {
     "title": "Character Lab",
-    "description": "SleepyZone Character Lab: a character consistency design system for identity, outfit, pose, and prompt structure.",
+    "description": "SleepyZone Character Lab: upload a reference image, add optional basic info, and generate a reusable initial character card.",
     "detail": "docs/DETAIL.md"
   },
-  "panel": "Character Lab",
-  "system": "System",
-  "phase": "Framework preview",
-  "characters": "Characters",
-  "comingSoon": "Next phase"
+  "panel": "Character Lab"
 }

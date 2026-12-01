@@ -1,14 +1,15 @@
 /**
  * Host half of SleepyZone Character Lab.
  *
- * The character library is a plain local directory:
+ * The card library is a plain local directory:
  *
  *   ~/Documents/character-lab/
  *     library.json
  *     images/<image-id>.png
  *
  * The browser cannot read arbitrary file:// URLs, so this Host half exposes a
- * small same-origin API for the library and for Codex CLI image generation.
+ * small same-origin API for the draft, generated cards and Codex CLI image
+ * generation.
  */
 import { constants as fsConstants } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -16,18 +17,23 @@ import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { buildCodexImagePrompt, buildTemplateFillPrompt } from './prompts.js'
+import { blankProfile, buildCodexImagePrompt, profileFromTemplate } from './prompts.js'
 
 const API = '/plugin/sleepy-character-lab/api'
 const MAX_JSON_BODY = 8 * 1024 * 1024
 const MAX_IMAGE_BODY = 25 * 1024 * 1024
 const MAX_PROMPT = 6000
 const GENERATION_TIMEOUT_MS = 240_000
-const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
+const IMAGE_MODEL = 'gpt-6-sol'
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/
 
+const IMAGE_FORMATS = [
+  { ext: '.png', mime: 'image/png' },
+  { ext: '.jpg', mime: 'image/jpeg' },
+  { ext: '.webp', mime: 'image/webp' },
+]
+
 let generating = false
-let filling = false
 
 function expandHome(value) {
   if (value === '~') return os.homedir()
@@ -49,18 +55,28 @@ function libraryFile() {
   return path.join(libraryDir(), 'library.json')
 }
 
-function imageFile(id, ext = '.png') {
+function imageFile(id, ext) {
   return path.join(libraryDir(), 'images', id + ext)
 }
 
 async function existingImageFile(id) {
-  for (const ext of ['.png', '.webp']) {
-    const file = imageFile(id, ext)
+  for (const format of IMAGE_FORMATS) {
+    const file = imageFile(id, format.ext)
     try {
       await fs.access(file)
-      return file
-    } catch {}
+      return { file, mime: format.mime }
+    } catch {
+      // Try the next supported extension.
+    }
   }
+  return null
+}
+
+function sniffImage(bytes) {
+  if (!bytes || bytes.length < 12) return null
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return IMAGE_FORMATS[0]
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return IMAGE_FORMATS[1]
+  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return IMAGE_FORMATS[2]
   return null
 }
 
@@ -105,18 +121,119 @@ async function readJson(req, limit) {
   }
 }
 
+function text(value, limit = 2000) {
+  return typeof value === 'string' ? value.slice(0, limit) : ''
+}
+
+function normalizeProfile(value) {
+  const profile = blankProfile()
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    for (const key of Object.keys(profile)) profile[key] = text(value[key]).trim()
+  }
+  return profile
+}
+
+function normalizeDraft(value) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  return {
+    profile: normalizeProfile(source.profile),
+    notes: text(source.notes, 4000),
+    referenceImageId: typeof source.referenceImageId === 'string' && ID_PATTERN.test(source.referenceImageId)
+      ? source.referenceImageId
+      : null,
+  }
+}
+
+function normalizeCard(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  if (typeof raw.id !== 'string' || !ID_PATTERN.test(raw.id)) return null
+  if (typeof raw.imageId !== 'string' || !ID_PATTERN.test(raw.imageId)) return null
+  return {
+    id: raw.id,
+    imageId: raw.imageId,
+    prompt: text(raw.prompt, 8000),
+    profile: normalizeProfile(raw.profile),
+    referenceImageId: typeof raw.referenceImageId === 'string' && ID_PATTERN.test(raw.referenceImageId)
+      ? raw.referenceImageId
+      : null,
+    width: Number.isFinite(raw.width) ? raw.width : 0,
+    height: Number.isFinite(raw.height) ? raw.height : 0,
+    createdAt: text(raw.createdAt, 40) || new Date().toISOString(),
+  }
+}
+
+function blankStore() {
+  return {
+    schemaVersion: 2,
+    draft: { profile: blankProfile(), notes: '', referenceImageId: null },
+    cards: [],
+  }
+}
+
 function normalizeStore(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(400, 'library must be an object')
-  if (value.schemaVersion !== 1) throw httpError(400, 'unsupported library schemaVersion')
-  if (!Array.isArray(value.characters)) throw httpError(400, 'characters must be an array')
+  if (value.schemaVersion !== 2) throw httpError(400, 'unsupported library schemaVersion')
+  if (!Array.isArray(value.cards)) throw httpError(400, 'cards must be an array')
+  const cards = []
+  const seen = new Set()
+  for (const raw of value.cards) {
+    const card = normalizeCard(raw)
+    if (card && !seen.has(card.imageId)) {
+      seen.add(card.imageId)
+      cards.push(card)
+    }
+  }
   return {
-    schemaVersion: 1,
-    characters: value.characters,
-    settings: value.settings && typeof value.settings === 'object' && !Array.isArray(value.settings)
-      ? value.settings
-      : { locale: 'zh', selectedCharacterId: null, demoLoaded: false },
+    schemaVersion: 2,
+    draft: normalizeDraft(value.draft),
+    cards,
     updatedAt: new Date().toISOString(),
   }
+}
+
+// v1 的数据模型是一个角色库，每个角色带一张初始角色卡。迁移时保留卡图，把
+// 最近编辑过的角色资料转成新的草稿。
+function migrateV1(value) {
+  const characters = Array.isArray(value.characters) ? value.characters : []
+  const sorted = [...characters].sort((a, b) => String(b?.updatedAt || '').localeCompare(String(a?.updatedAt || '')))
+  const cards = []
+  const seen = new Set()
+  let draft = { profile: blankProfile(), notes: '', referenceImageId: null }
+  let picked = false
+
+  for (const character of sorted) {
+    let profile = blankProfile()
+    try {
+      profile = profileFromTemplate(character?.template)
+    } catch {
+      // Keep the blank profile when an old template cannot be read.
+    }
+    for (const asset of Array.isArray(character?.images) ? character.images : []) {
+      if (!asset || asset.role !== 'card') continue
+      if (typeof asset.id !== 'string' || !ID_PATTERN.test(asset.id) || seen.has(asset.id)) continue
+      seen.add(asset.id)
+      cards.push({
+        id: 'card_' + asset.id,
+        imageId: asset.id,
+        prompt: text(asset.prompt, 8000),
+        profile,
+        referenceImageId: null,
+        width: Number.isFinite(asset.width) ? asset.width : 0,
+        height: Number.isFinite(asset.height) ? asset.height : 0,
+        createdAt: text(asset.createdAt, 40) || text(character?.createdAt, 40) || new Date().toISOString(),
+      })
+    }
+    if (!picked) {
+      draft = {
+        profile,
+        notes: text(character?.imageRequirements, 4000),
+        referenceImageId: null,
+      }
+      picked = true
+    }
+  }
+
+  return { ...blankStore(), draft, cards, migrated: true }
 }
 
 async function readLibrary() {
@@ -124,18 +241,13 @@ async function readLibrary() {
   try {
     const raw = await fs.readFile(libraryFile(), 'utf8')
     const data = JSON.parse(raw)
-    return { ...data, exists: true, libraryDir: dir }
+    const store = data?.schemaVersion === 1 ? migrateV1(data) : normalizeStore(data)
+    return { ...store, exists: true, libraryDir: dir }
   } catch (error) {
     if (error?.code === 'ENOENT') {
-      return {
-        schemaVersion: 1,
-        characters: [],
-        settings: { locale: 'zh', selectedCharacterId: null, demoLoaded: false },
-        exists: false,
-        libraryDir: dir,
-      }
+      return { ...blankStore(), exists: false, libraryDir: dir }
     }
-    if (error instanceof SyntaxError) throw httpError(500, 'library.json is not valid JSON')
+    if (error instanceof SyntaxError) throw httpError(500, 'library.json 不是有效的 JSON')
     throw error
   }
 }
@@ -162,11 +274,11 @@ function imageIdFromPath(sub) {
 async function handleImage(req, res, id) {
   await ensureLibrary()
   if (req.method === 'GET') {
-    for (const [ext, type] of [['.png', 'image/png'], ['.webp', 'image/webp']]) {
+    for (const format of IMAGE_FORMATS) {
       try {
-        const bytes = await fs.readFile(imageFile(id, ext))
+        const bytes = await fs.readFile(imageFile(id, format.ext))
         res.writeHead(200, {
-          'content-type': type,
+          'content-type': format.mime,
           'cache-control': 'private, max-age=31536000, immutable',
           'content-length': bytes.length,
         })
@@ -176,17 +288,23 @@ async function handleImage(req, res, id) {
         if (error?.code !== 'ENOENT') throw error
       }
     }
-    return sendJson(res, 404, { error: { code: 'not-found', message: 'image not found' } })
+    return sendJson(res, 404, { error: { code: 'not-found', message: '图片不存在' } })
   }
   if (req.method === 'PUT') {
     const bytes = await readBody(req, MAX_IMAGE_BODY)
-    if (!bytes.length) return sendJson(res, 400, { error: { code: 'empty-image', message: 'empty image body' } })
-    await writeAtomic(imageFile(id, '.png'), bytes)
-    return sendJson(res, 200, { ok: true, id, file: 'images/' + id + '.png' })
+    if (!bytes.length) return sendJson(res, 400, { error: { code: 'empty-image', message: '图片内容为空' } })
+    const format = sniffImage(bytes)
+    if (!format) return sendJson(res, 415, { error: { code: 'unsupported-image', message: '只支持 PNG、JPG、WebP 图片' } })
+    await writeAtomic(imageFile(id, format.ext), bytes)
+    for (const other of IMAGE_FORMATS) {
+      if (other.ext === format.ext) continue
+      try { await fs.unlink(imageFile(id, other.ext)) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+    }
+    return sendJson(res, 200, { ok: true, id, mime: format.mime, file: 'images/' + id + format.ext })
   }
   if (req.method === 'DELETE') {
-    for (const ext of ['.png', '.webp']) {
-      try { await fs.unlink(imageFile(id, ext)) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+    for (const format of IMAGE_FORMATS) {
+      try { await fs.unlink(imageFile(id, format.ext)) } catch (error) { if (error?.code !== 'ENOENT') throw error }
     }
     return sendJson(res, 200, { ok: true, id })
   }
@@ -207,10 +325,10 @@ function isInside(root, file) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)
 }
 
-function extractPaths(text, root) {
+function extractPaths(textValue, root) {
   const found = []
   const pattern = /(?:file:\/\/)?(~\/[^\s"'<>)]+?\.(?:png|jpe?g|webp)|\/[^\s"'<>)]+?\.(?:png|jpe?g|webp))/gi
-  for (const match of text.matchAll(pattern)) {
+  for (const match of textValue.matchAll(pattern)) {
     const value = match[1]
     const candidate = path.resolve(value.startsWith('~/') ? path.join(os.homedir(), value.slice(2)) : value)
     if (isInside(root, candidate)) found.push(candidate)
@@ -237,7 +355,7 @@ async function findNewestImage(root, since) {
         continue
       }
       const ext = path.extname(entry.name).toLowerCase()
-      if (!IMAGE_EXTENSIONS.has(ext)) continue
+      if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue
       try {
         const stat = await fs.stat(full)
         if (stat.mtimeMs < since - 5000) continue
@@ -326,27 +444,26 @@ async function resolveCodexCommand() {
 }
 
 async function generateWithCodex(prompt, referenceImageId) {
+  const reference = await existingImageFile(referenceImageId)
+  if (!reference) throw httpError(404, '参考图不存在，请重新上传')
+
   const root = generatedRoot()
   await fs.mkdir(root, { recursive: true })
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-codex-'))
   const started = Date.now()
-  const instruction = buildCodexImagePrompt(prompt, Boolean(referenceImageId))
+  const instruction = buildCodexImagePrompt(prompt)
   const command = await resolveCodexCommand()
   const args = [
     'exec',
-    '-m', 'gpt-6-sol',
+    '-m', IMAGE_MODEL,
     '-c', 'model_reasoning_effort="low"',
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',
     '-C', workdir,
+    '-i', reference.file,
+    '--', instruction,
   ]
-  if (referenceImageId) {
-    const referenceFile = await existingImageFile(referenceImageId)
-    if (!referenceFile) throw httpError(404, '参考角色卡图片不存在')
-    args.push('-i', referenceFile)
-  }
-  args.push('--', instruction)
   try {
     const result = await runProcess(command, args, {
       cwd: workdir,
@@ -355,8 +472,8 @@ async function generateWithCodex(prompt, referenceImageId) {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
-    const text = result.stdout + '\n' + result.stderr
-    const paths = extractPaths(text, root)
+    const output = result.stdout + '\n' + result.stderr
+    const paths = extractPaths(output, root)
     let imagePath = paths.at(-1) || null
     if (!imagePath) imagePath = await findNewestImage(root, started)
     if (!imagePath) {
@@ -365,44 +482,11 @@ async function generateWithCodex(prompt, referenceImageId) {
     }
     if (!imagePath) {
       const failure = httpError(502, 'Codex 没有返回图片路径')
-      failure.output = text
+      failure.output = output
       throw failure
     }
     const bytes = await fs.readFile(imagePath)
     return { bytes, mime: mimeFor(imagePath), path: imagePath }
-  } finally {
-    await fs.rm(workdir, { recursive: true, force: true }).catch(() => {})
-  }
-}
-
-async function fillTemplateWithCodex(template, appearanceOnly = false) {
-  const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-template-'))
-  const outFile = path.join(workdir, 'filled-template.txt')
-  const instruction = buildTemplateFillPrompt(template, { appearanceOnly })
-  const command = await resolveCodexCommand()
-  const args = [
-    'exec',
-    '-m', 'gpt-6.2-astra',
-    '-c', 'model_reasoning_effort="medium"',
-    '--skip-git-repo-check',
-    '--ephemeral',
-    '-s', 'read-only',
-    '-C', workdir,
-    '-o', outFile,
-    instruction,
-  ]
-  try {
-    await runProcess(command, args, {
-      cwd: workdir,
-      env: { ...process.env, NO_COLOR: '1' },
-      timeoutMs: 180_000,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    let output = (await fs.readFile(outFile, 'utf8')).trim()
-    output = output.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '').trim()
-    if (!output) throw httpError(502, 'Codex 没有返回填写后的模板')
-    return output
   } finally {
     await fs.rm(workdir, { recursive: true, force: true }).catch(() => {})
   }
@@ -456,41 +540,24 @@ export function apply(ctx, config) {
             return sendJson(res, 200, {
               ok: true,
               busy: generating,
-              filling,
               libraryDir: libraryDir(),
               command: await resolveCodexCommand(),
+              model: IMAGE_MODEL,
             })
-          }
-          if (req.method === 'POST' && sub === '/template/fill') {
-            if (filling) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个模板补全任务在运行' } })
-            const body = await readJson(req, 16 * 1024)
-            const template = typeof body.template === 'string' ? body.template.trim() : ''
-            const appearanceOnly = body.appearanceOnly === true
-            if (!template) return sendJson(res, 400, { error: { code: 'missing-template', message: '缺少模板' } })
-            filling = true
-            try {
-              const filled = await fillTemplateWithCodex(template, appearanceOnly)
-              return sendJson(res, 200, { template: filled })
-            } catch (error) {
-              const status = typeof error?.status === 'number' ? error.status : 502
-              return sendJson(res, status, {
-                error: {
-                  code: 'template-fill-failed',
-                  message: error?.message || '模板补全失败',
-                  detail: typeof error?.output === 'string' ? error.output.slice(-1000) : undefined,
-                },
-              })
-            } finally {
-              filling = false
-            }
           }
           if (req.method === 'POST' && sub === '/generate') {
             if (generating) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个生成任务在运行' } })
-            const body = await readJson(req, 32 * 1024)
+            const body = await readJson(req, 64 * 1024)
             const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
-            const referenceImageId = typeof body.referenceImageId === 'string' && ID_PATTERN.test(body.referenceImageId) ? body.referenceImageId : null
+            const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
             if (!prompt) return sendJson(res, 400, { error: { code: 'missing-prompt', message: '缺少提示词' } })
             if (prompt.length > MAX_PROMPT) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词过长' } })
+            if (!ID_PATTERN.test(referenceImageId)) {
+              return sendJson(res, 400, { error: { code: 'missing-reference', message: '请先上传参考图' } })
+            }
+            if (!(await existingImageFile(referenceImageId))) {
+              return sendJson(res, 404, { error: { code: 'reference-not-found', message: '参考图不存在，请重新上传' } })
+            }
             generating = true
             try {
               const image = await generateWithCodex(prompt, referenceImageId)

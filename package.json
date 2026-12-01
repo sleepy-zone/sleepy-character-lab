@@ -1,9 +1,9 @@
 {
   "name": "@local/sleepy-character-lab",
-  "version": "1.3.9",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "SleepyZone Character Lab — a character consistency design system panel for DeepSeek Harness.",
+  "description": "SleepyZone Character Lab — generate an initial character card from one reference image and optional basic info.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
