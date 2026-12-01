@@ -430,6 +430,327 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         line-height: 1.5;
       }
+      .scl-tabs {
+        display: inline-flex;
+        gap: 3px;
+        padding: 3px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-tab {
+        height: 27px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: transparent;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .scl-tab.active {
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-primary, #26251e);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .07);
+      }
+      .scl-subtabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .scl-subtab {
+        height: 28px;
+        padding: 0 13px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .scl-subtab.active {
+        border-color: var(--dsw-alias-button-primary-fill, #26251e);
+        background: var(--dsw-alias-button-primary-fill, #26251e);
+        color: var(--dsw-alias-label-on-color, #fff);
+      }
+      .scl-url-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .scl-url-input {
+        flex: 1;
+        min-width: 0;
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        color: var(--dsw-alias-label-primary, #26251e);
+        font: inherit;
+        font-size: 11px;
+        outline: none;
+      }
+      .scl-url-input:focus { border-color: var(--dsw-alias-border-selected, #807d72); }
+      .scl-check-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .scl-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 8px 9px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .scl-check.active { border-color: var(--dsw-alias-border-selected, #807d72); }
+      .scl-check input { margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary, #f54e00); }
+      .scl-check strong { display: block; font-size: 11.5px; font-weight: 600; }
+      .scl-check small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.45; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-analyze-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 10px;
+      }
+      .scl-analyze-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 10px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+      }
+      .scl-analyze-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .scl-analyze-head strong { display: block; font-size: 12px; }
+      .scl-status {
+        display: inline-block;
+        margin-top: 3px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        font-family: var(--dsw-font-markdown-code-font-family, ui-monospace, monospace);
+        font-size: 8.5px;
+        letter-spacing: .06em;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+      }
+      .scl-status.generating { color: var(--dsw-alias-brand-primary, #f54e00); }
+      .scl-status.saved { color: var(--dsw-alias-state-success-primary, #2f7a4f); }
+      .scl-status.error { color: var(--dsw-alias-state-error-primary, #b23b2b); }
+      .scl-analyze-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .scl-analyze-form .scl-field input,
+      .scl-analyze-form .scl-field textarea { font-size: 11px; }
+      .scl-analyze-form .scl-field textarea { min-height: 58px; }
+      .scl-analyze-form .scl-generate { margin-top: 10px; height: 32px; font-size: 11px; }
+      .scl-analyze-result img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-analyze-result-info { padding: 9px 2px 0; }
+      .scl-analyze-result-info strong { display: block; font-size: 12px; }
+      .scl-analyze-result-info p { margin: 5px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #5a5852); }
+      .scl-error {
+        margin: 7px 0 0;
+        font-size: 10px;
+        line-height: 1.5;
+        color: var(--dsw-alias-state-error-primary, #b23b2b);
+      }
+      .scl-asset-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+      .scl-chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+      .scl-chip {
+        height: 26px;
+        padding: 0 11px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-secondary, #5a5852);
+        font: inherit;
+        font-size: 10.5px;
+        cursor: pointer;
+      }
+      .scl-chip.active {
+        border-color: var(--dsw-alias-button-primary-fill, #26251e);
+        background: var(--dsw-alias-button-primary-fill, #26251e);
+        color: var(--dsw-alias-label-on-color, #fff);
+      }
+      .scl-search {
+        width: 250px;
+        max-width: 100%;
+        height: 28px;
+        padding: 0 8px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        color: var(--dsw-alias-label-primary, #26251e);
+        font: inherit;
+        font-size: 11px;
+        outline: none;
+      }
+      .scl-search:focus { border-color: var(--dsw-alias-border-selected, #807d72); }
+      .scl-asset-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .scl-asset-card {
+        overflow: hidden;
+        padding: 0;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-lg, 12px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .scl-asset-card:hover { border-color: var(--dsw-alias-border-l2, #d8d4c4); }
+      .scl-asset-cover {
+        aspect-ratio: 3 / 4;
+        overflow: hidden;
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-asset-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .scl-asset-body { padding: 8px 9px 10px; }
+      .scl-asset-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-width: 0;
+      }
+      .scl-asset-title strong {
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .scl-tag {
+        display: inline-block;
+        flex: none;
+        padding: 1px 6px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font-size: 8.5px;
+      }
+      .scl-asset-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+      .scl-asset-dialog {
+        box-sizing: border-box;
+        width: min(1000px, 94vw);
+        max-width: calc(100vw - 24px);
+        max-height: 92vh;
+        padding: 0;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-lg, 12px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-primary, #26251e);
+        overflow: hidden;
+      }
+      .scl-asset-dialog::backdrop { background: rgba(20, 19, 16, .82); }
+      .scl-detail {
+        display: grid;
+        grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+        max-height: 92vh;
+      }
+      .scl-detail-media {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+        padding: 10px;
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        overflow: auto;
+      }
+      .scl-detail-media img { display: block; max-width: 100%; max-height: calc(92vh - 20px); object-fit: contain; }
+      .scl-detail-info {
+        max-height: 92vh;
+        padding: 18px;
+        overflow: auto;
+      }
+      .scl-detail-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .scl-detail-head h2 { margin: 6px 0 0; font-size: 24px; letter-spacing: -.02em; }
+      .scl-detail-en {
+        margin: 4px 0 0;
+        font-family: var(--dsw-font-markdown-code-font-family, ui-monospace, monospace);
+        font-size: 10px;
+        letter-spacing: .04em;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+      }
+      .scl-detail-desc { margin: 14px 0 0; font-size: 12px; line-height: 1.75; white-space: pre-wrap; }
+      .scl-detail-fields { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
+      .scl-detail-row {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 8px;
+        padding-top: 6px;
+        border-top: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        font-size: 11px;
+      }
+      .scl-detail-row span { color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-detail-row strong { font-weight: 500; line-height: 1.6; }
+      .scl-detail-prompt {
+        margin-top: 14px;
+        padding: 10px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-detail-label {
+        font-family: var(--dsw-font-markdown-code-font-family, ui-monospace, monospace);
+        font-size: 8px;
+        letter-spacing: .12em;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+      }
+      .scl-detail-prompt pre {
+        margin: 6px 0 0;
+        font-family: var(--dsw-font-markdown-code-font-family, ui-monospace, monospace);
+        font-size: 10.5px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 820px) {
+        .scl-detail { grid-template-columns: 1fr; }
+        .scl-detail-media { max-height: 40vh; }
+        .scl-detail-info { max-height: 50vh; }
+        .scl-analyze-grid { grid-template-columns: 1fr; }
+      }
       @media (max-width: 820px) {
         .scl-workbench { grid-template-columns: 1fr; }
         .scl-preview { min-height: 300px; }
@@ -569,6 +890,26 @@ window.__ModuleLoader__.load({
       anchor.remove()
     }
 
+    async function makeThumbnail(src) {
+      const response = await fetch(src, { credentials: 'same-origin' })
+      if (!response.ok) throw new Error('无法读取图片')
+      const blob = await response.blob()
+      const bitmap = await createImageBitmap(blob)
+      const maxSide = 460
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      try {
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      } finally {
+        bitmap.close()
+      }
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((thumb) => thumb ? resolve(thumb) : reject(new Error('缩略图生成失败')), 'image/webp', 0.86)
+      })
+    }
+
     function ImageTrigger({ src, alt, onPreview }) {
       return h('button', {
         type: 'button',
@@ -650,6 +991,722 @@ window.__ModuleLoader__.load({
       )
     }
 
+    async function readApiError(response, fallback) {
+      let message = fallback || ('请求失败（HTTP ' + response.status + '）')
+      try {
+        const data = await response.json()
+        if (data?.error?.message) message = data.error.message
+        if (data?.error?.detail) message += '：' + String(data.error.detail).slice(-400)
+      } catch (e) {}
+      return message
+    }
+
+    async function copyText(value, notify, message = '已复制') {
+      if (!value) return
+      try {
+        await navigator.clipboard.writeText(value)
+        notify(message)
+      } catch (e) {
+        notify('复制失败，请手动选择')
+      }
+    }
+
+    function parseList(value) {
+      return String(value || '').split(/[,，、\n]/).map((item) => item.trim()).filter(Boolean)
+    }
+
+    function assetTypeLabel(type) {
+      const item = prompts.ASSET_TYPES.find((entry) => entry.key === type)
+      return item ? item.label : type
+    }
+
+    function AssetDialog({ item, onClose, onDelete, notify }) {
+      const dialog = useRef(null)
+      useEffect(() => {
+        if (!dialog.current.open) dialog.current.showModal()
+      }, [])
+      const src = API + '/assets/' + item.type + '/image/' + item.id
+      const fields = prompts.ASSET_FIELD_DEFS[item.type] || []
+      return h('dialog', {
+        className: 'scl-asset-dialog',
+        ref: dialog,
+        'aria-label': (item.name || '素材') + '详情',
+        onClose,
+        onClick: (e) => { if (e.target === e.currentTarget) e.currentTarget.close() },
+      },
+        h('div', { className: 'scl-detail' },
+          h('div', { className: 'scl-detail-media' },
+            h('img', { src, alt: item.name || '素材' }),
+          ),
+          h('div', { className: 'scl-detail-info' },
+            h('div', { className: 'scl-detail-head' },
+              h('div', null,
+                h('div', { className: 'scl-kicker' }, assetTypeLabel(item.type)),
+                h('h2', null, item.name || '未命名'),
+                item.nameEn ? h('p', { className: 'scl-detail-en' }, item.nameEn) : null,
+              ),
+              h('div', { className: 'scl-actions' },
+                h(Btn, { onClick: () => copyImage(src, notify) }, '复制图片'),
+                h(Btn, { onClick: () => copyText(item.prompt || '', notify, '已复制 prompt') }, '复制 prompt'),
+                h(Btn, { onClick: () => onDelete(item) }, '删除'),
+                h(Btn, { onClick: () => dialog.current.close() }, '关闭'),
+              ),
+            ),
+            item.desc ? h('p', { className: 'scl-detail-desc' }, item.desc) : null,
+            item.tags && item.tags.length
+              ? h('div', { className: 'scl-asset-tags' }, ...item.tags.map((tag) => h('span', { key: tag, className: 'scl-tag' }, tag)))
+              : null,
+            h('div', { className: 'scl-detail-fields' },
+              ...fields.map((def) => {
+                const value = item.fields?.[def.key]
+                const display = Array.isArray(value) ? value.filter(Boolean).join('、') : (value || '')
+                if (!display) return null
+                return h('div', { className: 'scl-detail-row', key: def.key },
+                  h('span', null, def.label),
+                  h('strong', null, display),
+                )
+              }),
+            ),
+            item.prompt
+              ? h('div', { className: 'scl-detail-prompt' },
+                  h('div', { className: 'scl-detail-label' }, 'PROMPT'),
+                  h('pre', null, item.prompt),
+                )
+              : null,
+            item.source?.url ? h('p', { className: 'scl-hint' }, '来源：' + item.source.url) : null,
+            h('p', { className: 'scl-hint' }, '创建于 ' + formatTime(item.createdAt)),
+          ),
+        ),
+      )
+    }
+
+    function AssetsPage({ notify, onCount, active }) {
+      const [data, setData] = useState(null)
+      const [loaded, setLoaded] = useState(false)
+      const [loadError, setLoadError] = useState('')
+      const [subTab, setSubTab] = useState('ingest')
+      const [refId, setRefId] = useState(null)
+      const [refUrl, setRefUrl] = useState('')
+      const [urlInput, setUrlInput] = useState('')
+      const [fetching, setFetching] = useState(false)
+      const [uploading, setUploading] = useState(false)
+      const [analyzing, setAnalyzing] = useState(false)
+      const [analysis, setAnalysis] = useState(null)
+      const [drafts, setDrafts] = useState(null)
+      const [selected, setSelected] = useState({ hair: true, outfit: true, pose: true })
+      const [status, setStatus] = useState({})
+      const [errors, setErrors] = useState({})
+      const [generatingAll, setGeneratingAll] = useState(false)
+      const [filter, setFilter] = useState('all')
+      const [query, setQuery] = useState('')
+      const [detail, setDetail] = useState(null)
+      const [previewImage, setPreviewImage] = useState(null)
+      const [libraryDir, setLibraryDir] = useState('')
+      const [dragging, setDragging] = useState(false)
+      const fileInput = useRef(null)
+
+      const loadData = async () => {
+        const response = await fetch(API + '/assets', {
+          credentials: 'same-origin',
+          headers: { accept: 'application/json' },
+        })
+        if (!response.ok) throw new Error('无法读取素材库（HTTP ' + response.status + '）')
+        const payload = await response.json()
+        setData(payload.types || {})
+        setLibraryDir(payload.libraryDir || '')
+        setLoaded(true)
+      }
+
+      useEffect(() => {
+        let alive = true
+        loadData().catch((error) => {
+          if (!alive) return
+          setLoadError(error.message || '无法读取素材库')
+          setLoaded(true)
+        })
+        return () => { alive = false }
+      }, [])
+
+      useEffect(() => {
+        if (active === false) {
+          setDetail(null)
+          setPreviewImage(null)
+        }
+      }, [active])
+
+      const total = data
+        ? prompts.ASSET_TYPES.reduce((sum, type) => sum + ((data[type.key]?.items || []).length), 0)
+        : 0
+
+      useEffect(() => {
+        if (onCount) onCount(total)
+      }, [total])
+
+      const anyGenerating = prompts.ASSET_TYPES.some((type) => status[type.key] === 'generating')
+      const busy = analyzing || generatingAll || fetching || uploading || anyGenerating
+      const pendingCount = prompts.ASSET_TYPES.filter((type) => selected[type.key] && drafts?.[type.key] && status[type.key] !== 'saved').length
+      const selectedTypes = prompts.ASSET_TYPES.filter((type) => selected[type.key])
+
+      const resetAnalysis = () => {
+        setAnalysis(null)
+        setDrafts(null)
+        setStatus({})
+        setErrors({})
+        setSelected({ hair: true, outfit: true, pose: true })
+      }
+
+      const applyReference = (id, url) => {
+        setRefId(id)
+        setRefUrl(url || '')
+        resetAnalysis()
+      }
+
+      const acceptFile = async (file) => {
+        if (!file || busy) return
+        const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
+        if (!looksLikeImage) {
+          notify('请选择 PNG、JPG 或 WebP 图片')
+          return
+        }
+        if (file.size > 20 * 1024 * 1024) {
+          notify('参考图不能超过 20 MB')
+          return
+        }
+        setUploading(true)
+        try {
+          const id = 'ref_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
+          const response = await fetch(API + '/assets/reference/' + id, {
+            method: 'PUT',
+            credentials: 'same-origin',
+            headers: { 'content-type': file.type || 'image/png' },
+            body: file,
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '参考图上传失败'))
+          applyReference(id, '')
+          notify('参考图已上传')
+        } catch (error) {
+          notify('参考图上传失败：' + (error.message || '未知错误'), 5000)
+        } finally {
+          setUploading(false)
+        }
+      }
+
+      const fetchUrl = async () => {
+        const url = urlInput.trim()
+        if (!url) {
+          notify('先粘贴图片链接')
+          return
+        }
+        if (busy) return
+        setFetching(true)
+        try {
+          const response = await fetch(API + '/assets/fetch', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ url }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '抓取参考图失败'))
+          const payload = await response.json()
+          applyReference(payload.id, payload.url || url)
+          notify('参考图已抓取')
+        } catch (error) {
+          notify('抓取参考图失败：' + (error.message || '未知错误'), 5000)
+        } finally {
+          setFetching(false)
+        }
+      }
+
+      const removeReference = () => {
+        if (busy) return
+        setRefId(null)
+        setRefUrl('')
+        resetAnalysis()
+        notify('参考图已移除')
+      }
+
+      const analyze = async () => {
+        if (!refId) {
+          notify('请先上传或抓取参考图')
+          return
+        }
+        if (busy) return
+        setAnalyzing(true)
+        notify('Codex 正在解析参考图…', 9000)
+        try {
+          const response = await fetch(API + '/assets/analyze', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ referenceImageId: refId }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '解析失败'))
+          const payload = await response.json()
+          const nextDrafts = {}
+          for (const type of prompts.ASSET_TYPES) {
+            nextDrafts[type.key] = JSON.parse(JSON.stringify(payload.analysis[type.key]))
+          }
+          setAnalysis(payload.analysis)
+          setDrafts(nextDrafts)
+          setSelected({ hair: true, outfit: true, pose: true })
+          setStatus({})
+          setErrors({})
+          notify('解析完成，校对资料后生成素材图', 4200)
+        } catch (error) {
+          notify('解析失败：' + (error.message || '未知错误'), 6000)
+        } finally {
+          setAnalyzing(false)
+        }
+      }
+
+      const setDraft = (type, patch) => {
+        setDrafts((prev) => ({ ...prev, [type]: { ...prev[type], ...patch } }))
+      }
+
+      const setDraftField = (type, key, value, multi) => {
+        setDrafts((prev) => ({
+          ...prev,
+          [type]: {
+            ...prev[type],
+            fields: { ...prev[type].fields, [key]: multi ? parseList(value) : value },
+          },
+        }))
+      }
+
+      const generateType = async (type) => {
+        const draft = drafts?.[type]
+        if (!draft || !refId) return null
+        setStatus((prev) => ({ ...prev, [type]: 'generating' }))
+        setErrors((prev) => ({ ...prev, [type]: '' }))
+        try {
+          const response = await fetch(API + '/assets/generate', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              type,
+              referenceImageId: refId,
+              asset: draft,
+              sourceUrl: refUrl,
+            }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '素材生成失败'))
+          const payload = await response.json()
+          let entry = payload.entry
+          try {
+            const thumb = await makeThumbnail(API + '/assets/' + type + '/image/' + entry.id)
+            const thumbResponse = await fetch(API + '/assets/' + type + '/thumb/' + entry.id, {
+              method: 'PUT',
+              credentials: 'same-origin',
+              headers: { 'content-type': 'image/webp' },
+              body: thumb,
+            })
+            if (thumbResponse.ok) {
+              const thumbPayload = await thumbResponse.json()
+              if (thumbPayload?.entry) entry = thumbPayload.entry
+            }
+          } catch (error) {
+            // A missing thumbnail only affects the grid; keep the full image.
+          }
+          setData((prev) => {
+            const current = prev?.[type] || { schemaVersion: 1, type, items: [] }
+            return {
+              ...(prev || {}),
+              [type]: { ...current, items: [entry, ...(current.items || [])] },
+            }
+          })
+          setStatus((prev) => ({ ...prev, [type]: 'saved' }))
+          notify(assetTypeLabel(type) + '素材已入库', 3600)
+          return entry
+        } catch (error) {
+          setStatus((prev) => ({ ...prev, [type]: 'error' }))
+          setErrors((prev) => ({ ...prev, [type]: error.message || '生成失败' }))
+          notify(assetTypeLabel(type) + '生成失败：' + (error.message || '未知错误'), 6000)
+          return null
+        }
+      }
+
+      const generateSelected = async () => {
+        if (generatingAll) return
+        const types = prompts.ASSET_TYPES.filter((type) => selected[type.key] && drafts?.[type.key] && status[type.key] !== 'saved')
+        if (!types.length) {
+          notify('没有待生成的素材')
+          return
+        }
+        setGeneratingAll(true)
+        for (const type of types) {
+          await generateType(type.key)
+        }
+        setGeneratingAll(false)
+      }
+
+      const deleteItem = async (item) => {
+        if (!window.confirm('删除「' + (item.name || '未命名') + '」？')) return
+        try {
+          const response = await fetch(API + '/assets/' + item.type + '/' + item.id, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '删除失败'))
+          setData((prev) => ({
+            ...(prev || {}),
+            [item.type]: {
+              ...(prev?.[item.type] || { schemaVersion: 1, type: item.type, items: [] }),
+              items: (prev?.[item.type]?.items || []).filter((entry) => entry.id !== item.id),
+            },
+          }))
+          setStatus((prev) => prev[item.type] === 'saved' ? { ...prev, [item.type]: 'idle' } : prev)
+          setDetail(null)
+          notify('素材已删除')
+        } catch (error) {
+          notify('删除失败：' + (error.message || '未知错误'), 5000)
+        }
+      }
+
+      const dropZone = h('button', {
+        type: 'button',
+        className: 'scl-drop' + (dragging ? ' dragging' : ''),
+        disabled: busy,
+        onClick: () => fileInput.current?.click(),
+        onDragOver: (e) => { e.preventDefault(); if (!busy) setDragging(true) },
+        onDragLeave: () => setDragging(false),
+        onDrop: (e) => {
+          e.preventDefault()
+          setDragging(false)
+          acceptFile(e.dataTransfer?.files?.[0])
+        },
+      },
+        h('strong', null, uploading ? '参考图上传中…' : '上传参考图'),
+        h('span', null, '拖入图片，或点击选择'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
+      )
+
+      const renderReferencePanel = () => h('section', { className: 'scl-panel' },
+        h('div', { className: 'scl-panel-head' },
+          h('div', null,
+            h('h2', null, '参考图'),
+            h('p', null, '从一张图里解析发型、服装和姿势。'),
+          ),
+          h('span', { className: 'scl-badge required' }, '必填'),
+        ),
+        refId
+          ? h('div', { className: 'scl-ref' },
+              h(ImageTrigger, {
+                src: API + '/assets/reference/' + refId,
+                alt: '素材参考图',
+                onPreview: setPreviewImage,
+              }),
+              h('div', { className: 'scl-ref-bar' },
+                h(Btn, { onClick: () => fileInput.current?.click(), disabled: busy }, uploading ? '上传中…' : '更换'),
+                h(Btn, { onClick: removeReference, disabled: busy }, '移除'),
+              ),
+            )
+          : dropZone,
+        h('input', {
+          ref: fileInput,
+          type: 'file',
+          accept: 'image/png,image/jpeg,image/webp',
+          style: { display: 'none' },
+          onChange: (e) => {
+            acceptFile(e.target.files?.[0])
+            e.target.value = ''
+          },
+        }),
+        h('div', { className: 'scl-url-row' },
+          h('input', {
+            className: 'scl-url-input',
+            value: urlInput,
+            placeholder: '或粘贴图片 URL',
+            spellCheck: false,
+            disabled: busy,
+            onChange: (e) => setUrlInput(e.target.value),
+            onKeyDown: (e) => { if (e.key === 'Enter') fetchUrl() },
+          }),
+          h(Btn, { onClick: fetchUrl, disabled: busy || !urlInput.trim() }, fetching ? '抓取中…' : '抓取'),
+        ),
+        h('p', { className: 'scl-hint' }, '仅支持 PNG / JPG / WebP，20 MB 内；请使用你有权使用的参考图。'),
+      )
+
+      const renderTypesPanel = () => h('section', { className: 'scl-panel' },
+        h('div', { className: 'scl-panel-head' },
+          h('div', null,
+            h('h2', null, '入库类型'),
+            h('p', null, '默认三类都解析；取消不想入库的类型。'),
+          ),
+        ),
+        h('div', { className: 'scl-check-list' },
+          ...prompts.ASSET_TYPES.map((type) => h('label', {
+            key: type.key,
+            className: 'scl-check' + (selected[type.key] ? ' active' : ''),
+          },
+            h('input', {
+              type: 'checkbox',
+              checked: Boolean(selected[type.key]),
+              disabled: busy,
+              onChange: (e) => setSelected((prev) => ({ ...prev, [type.key]: e.target.checked })),
+            }),
+            h('div', null,
+              h('strong', null, type.label),
+              h('small', null, type.hint),
+            ),
+          )),
+        ),
+        h('button', {
+          type: 'button',
+          className: 'scl-generate',
+          disabled: !refId || busy,
+          onClick: analyze,
+        }, analyzing ? '解析中…' : '解析参考图'),
+        h('p', { className: 'scl-hint' },
+          !refId ? '先上传或抓取一张参考图。' : analyzing ? 'Codex 正在解析，通常 20–40 秒。' : '解析约 20–40 秒；解析后可以改描述再生成。',
+        ),
+      )
+
+      const renderAnalysisCard = (type) => {
+        const draft = drafts?.[type]
+        if (!draft) return null
+        const state = status[type] || 'idle'
+        const entry = state === 'saved' ? (data?.[type]?.items || [])[0] : null
+        const defs = prompts.ASSET_FIELD_DEFS[type] || []
+        return h('article', { className: 'scl-analyze-card', key: type },
+          h('div', { className: 'scl-analyze-head' },
+            h('div', null,
+              h('strong', null, assetTypeLabel(type)),
+              h('small', { className: 'scl-status ' + state },
+                state === 'saved' ? '已入库' : state === 'generating' ? '生成中…' : state === 'error' ? '失败' : '待生成',
+              ),
+            ),
+            entry ? h(Btn, { onClick: () => setDetail({ ...entry, type }) }, '查看') : null,
+          ),
+          entry
+            ? h('div', { className: 'scl-analyze-result' },
+                h('img', { src: API + '/assets/' + type + '/image/' + entry.id, alt: entry.name || '素材' }),
+                h('div', { className: 'scl-analyze-result-info' },
+                  h('strong', null, entry.name || '未命名'),
+                  h('p', null, entry.desc || ''),
+                  h('div', { className: 'scl-asset-tags' },
+                    ...(entry.tags || []).map((tag) => h('span', { key: tag, className: 'scl-tag' }, tag)),
+                  ),
+                ),
+              )
+            : h('div', { className: 'scl-analyze-form' },
+                h('div', { className: 'scl-analyze-fields' },
+                  h('label', { className: 'scl-field' },
+                    h('span', null, '中文名'),
+                    h('input', {
+                      value: draft.name || '',
+                      disabled: busy,
+                      onChange: (e) => setDraft(type, { name: e.target.value }),
+                    }),
+                  ),
+                  h('label', { className: 'scl-field' },
+                    h('span', null, '英文名'),
+                    h('input', {
+                      value: draft.nameEn || '',
+                      disabled: busy,
+                      onChange: (e) => setDraft(type, { nameEn: e.target.value }),
+                    }),
+                  ),
+                  h('label', { className: 'scl-field scl-field-wide' },
+                    h('span', null, '描述'),
+                    h('textarea', {
+                      value: draft.desc || '',
+                      spellCheck: false,
+                      disabled: busy,
+                      onChange: (e) => setDraft(type, { desc: e.target.value }),
+                    }),
+                  ),
+                  h('label', { className: 'scl-field scl-field-wide' },
+                    h('span', null, 'Prompt'),
+                    h('textarea', {
+                      value: draft.prompt || '',
+                      spellCheck: false,
+                      disabled: busy,
+                      onChange: (e) => setDraft(type, { prompt: e.target.value }),
+                    }),
+                  ),
+                  h('label', { className: 'scl-field scl-field-wide' },
+                    h('span', null, '标签（逗号分隔）'),
+                    h('input', {
+                      value: (draft.tags || []).join('、'),
+                      disabled: busy,
+                      onChange: (e) => setDraft(type, { tags: parseList(e.target.value) }),
+                    }),
+                  ),
+                  ...defs.map((def) => {
+                    const value = draft.fields?.[def.key]
+                    const display = def.multi
+                      ? (Array.isArray(value) ? value.join('、') : '')
+                      : (value || '')
+                    return h('label', { key: def.key, className: 'scl-field' + (def.multi ? ' scl-field-wide' : '') },
+                      h('span', null, def.label),
+                      h('input', {
+                        value: display,
+                        disabled: busy,
+                        onChange: (e) => setDraftField(type, def.key, e.target.value, Boolean(def.multi)),
+                      }),
+                    )
+                  }),
+                ),
+                h('button', {
+                  type: 'button',
+                  className: 'scl-generate',
+                  disabled: busy || !refId || state === 'generating',
+                  onClick: () => generateType(type),
+                }, state === 'generating' ? '生成中…' : state === 'error' ? '重试' : '生成素材图'),
+                errors[type] ? h('p', { className: 'scl-error' }, errors[type]) : null,
+              ),
+        )
+      }
+
+      const filteredItems = (() => {
+        const items = []
+        for (const type of prompts.ASSET_TYPES) {
+          for (const item of data?.[type.key]?.items || []) items.push({ ...item, type: type.key })
+        }
+        items.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+        const queryText = query.trim().toLowerCase()
+        return items.filter((item) => {
+          if (filter !== 'all' && item.type !== filter) return false
+          if (!queryText) return true
+          const haystack = [item.name, item.nameEn, item.desc, item.prompt, (item.tags || []).join(' ')].join(' ').toLowerCase()
+          return haystack.includes(queryText)
+        })
+      })()
+
+      const renderLibrary = () => h('div', null,
+        h('div', { className: 'scl-asset-toolbar' },
+          h('div', { className: 'scl-chip-row' },
+            h('button', {
+              type: 'button',
+              className: 'scl-chip' + (filter === 'all' ? ' active' : ''),
+              onClick: () => setFilter('all'),
+            }, '全部 ' + total),
+            ...prompts.ASSET_TYPES.map((type) => h('button', {
+              key: type.key,
+              type: 'button',
+              className: 'scl-chip' + (filter === type.key ? ' active' : ''),
+              onClick: () => setFilter(type.key),
+            }, type.label + ' ' + ((data?.[type.key]?.items || []).length))),
+          ),
+          h('div', { className: 'scl-actions' },
+            h('input', {
+              className: 'scl-search',
+              value: query,
+              placeholder: '搜索名称、描述、标签或 prompt',
+              spellCheck: false,
+              onChange: (e) => setQuery(e.target.value),
+            }),
+            h(Btn, { onClick: () => copyText(libraryDir, notify, '已复制库路径') }, '复制路径'),
+          ),
+        ),
+        h('p', { className: 'scl-hint' }, libraryDir ? '库目录：' + libraryDir : ''),
+        filteredItems.length
+          ? h('div', { className: 'scl-asset-grid' },
+              ...filteredItems.map((item) => h('button', {
+                key: item.type + ':' + item.id,
+                type: 'button',
+                className: 'scl-asset-card',
+                onClick: () => setDetail(item),
+              },
+                h('div', { className: 'scl-asset-cover' },
+                  h('img', {
+                    src: item.thumb
+                      ? API + '/assets/' + item.type + '/thumb/' + item.id
+                      : API + '/assets/' + item.type + '/image/' + item.id,
+                    alt: item.name || '素材',
+                    loading: 'lazy',
+                  }),
+                ),
+                h('div', { className: 'scl-asset-body' },
+                  h('div', { className: 'scl-asset-title' },
+                    h('strong', null, item.name || '未命名'),
+                    h('span', { className: 'scl-tag' }, assetTypeLabel(item.type)),
+                  ),
+                  h('div', { className: 'scl-asset-tags' },
+                    ...(item.tags || []).slice(0, 4).map((tag) => h('span', { key: tag, className: 'scl-tag' }, tag)),
+                  ),
+                ),
+              )),
+            )
+          : h('div', { className: 'scl-empty' },
+              h('div', null,
+                h('h2', null, total ? '没有匹配的素材' : '素材库还是空的'),
+                h('p', null, total ? '换个关键词或类型试试。' : '到「入库」扔一张参考图，解析后生成第一张素材。'),
+              ),
+              total ? null : h('div', { className: 'scl-actions' },
+                h(Btn, { onClick: () => setSubTab('ingest') }, '去入库'),
+              ),
+            ),
+      )
+
+      return h('div', { className: 'scl-assets' },
+        h('div', { className: 'scl-subtabs' },
+          h('button', {
+            type: 'button',
+            className: 'scl-subtab' + (subTab === 'ingest' ? ' active' : ''),
+            onClick: () => setSubTab('ingest'),
+          }, '入库'),
+          h('button', {
+            type: 'button',
+            className: 'scl-subtab' + (subTab === 'library' ? ' active' : ''),
+            onClick: () => setSubTab('library'),
+          }, '素材库 ' + total),
+        ),
+        !loaded
+          ? h('div', { className: 'scl-panel' }, h('p', { className: 'scl-hint' }, '正在读取素材库…'))
+          : loadError
+            ? h('div', { className: 'scl-empty' },
+                h('div', null, h('h2', null, '素材库读取失败'), h('p', null, loadError)),
+                h('div', { className: 'scl-actions' }, h(Btn, { onClick: () => { setLoadError(''); setLoaded(false); loadData().catch((error) => { setLoadError(error.message || '无法读取素材库'); setLoaded(true) }) } }, '重试')),
+              )
+            : subTab === 'ingest'
+              ? h('div', { className: 'scl-workbench' },
+                  h('div', { className: 'scl-col' },
+                    renderReferencePanel(),
+                    renderTypesPanel(),
+                  ),
+                  h('div', { className: 'scl-col' },
+                    h('section', { className: 'scl-panel' },
+                      h('div', { className: 'scl-panel-head' },
+                        h('div', null,
+                          h('h2', null, '解析结果'),
+                          h('p', null, analysis?.summary || '解析后在这里校对描述和 prompt，再生成白底素材图。'),
+                        ),
+                        analysis
+                          ? h('button', {
+                              type: 'button',
+                              className: 'scl-generate scl-generate-inline',
+                              disabled: busy || !pendingCount,
+                              onClick: generateSelected,
+                            }, generatingAll ? '生成中…' : pendingCount ? '生成选中 ' + pendingCount + ' 项' : '已全部入库')
+                          : null,
+                      ),
+                      !analysis
+                        ? h('div', { className: 'scl-preview-empty' },
+                            h('b', null, 'ASSET ANALYSIS'),
+                            h('p', null, refId ? '点「解析参考图」开始。' : '先上传一张参考图。'),
+                          )
+                        : selectedTypes.length
+                          ? h('div', { className: 'scl-analyze-grid' },
+                              ...selectedTypes.map((type) => renderAnalysisCard(type.key)),
+                            )
+                          : h('p', { className: 'scl-hint' }, '至少勾选一类素材。'),
+                    ),
+                  ),
+                )
+              : renderLibrary(),
+        previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),
+        detail && h(AssetDialog, {
+          key: detail.type + ':' + detail.id,
+          item: detail,
+          onClose: () => setDetail(null),
+          onDelete: deleteItem,
+          notify,
+        }),
+      )
+    }
+
     function LabPage() {
       const [store, setStore] = useState(null)
       const [loaded, setLoaded] = useState(false)
@@ -660,6 +1717,8 @@ window.__ModuleLoader__.load({
       const [saveState, setSaveState] = useState('saved')
       const [uploading, setUploading] = useState(false)
       const [generating, setGenerating] = useState(false)
+      const [tab, setTab] = useState('card')
+      const [assetCount, setAssetCount] = useState(0)
       const [dragging, setDragging] = useState(false)
       const toastTimer = useRef(null)
       const fileInput = useRef(null)
@@ -884,17 +1943,33 @@ window.__ModuleLoader__.load({
           h('header', { className: 'scl-topbar' },
             h('div', { className: 'scl-brand' }, h('b', null, 'SleepyZone'), ' / Character Lab'),
             h('span', { className: 'scl-brand' },
-              (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + cards.length + ' CARDS',
+              tab === 'card'
+                ? (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + cards.length + ' CARDS'
+                : assetCount + ' ASSETS',
             ),
           ),
           h('div', { className: 'scl-page-head' },
             h('div', null,
               h('div', { className: 'scl-kicker' }, 'Character Lab'),
-              h('h1', null, '角色卡'),
-              h('p', null, '一张参考图，几条设定，生成可复用的初始角色卡。'),
+              h('h1', null, tab === 'card' ? '角色卡' : '素材库'),
+              h('p', null, tab === 'card'
+                ? '一张参考图，几条设定，生成可复用的初始角色卡。'
+                : '把一张参考图拆成发型、服装和姿势，生成白底素材图入库。'),
+            ),
+            h('nav', { className: 'scl-tabs', 'aria-label': '实验室页面' },
+              h('button', {
+                type: 'button',
+                className: 'scl-tab' + (tab === 'card' ? ' active' : ''),
+                onClick: () => setTab('card'),
+              }, '角色卡'),
+              h('button', {
+                type: 'button',
+                className: 'scl-tab' + (tab === 'assets' ? ' active' : ''),
+                onClick: () => setTab('assets'),
+              }, '素材库'),
             ),
           ),
-          h('div', { className: 'scl-workbench' },
+          tab === 'card' && h('div', { className: 'scl-workbench' },
             h('div', { className: 'scl-col' },
               h('section', { className: 'scl-panel' },
                 h('div', { className: 'scl-panel-head' },
@@ -1046,6 +2121,9 @@ window.__ModuleLoader__.load({
                   )
                 : null,
             ),
+          ),
+          h('div', { className: 'scl-assets-page', style: { display: tab === 'assets' ? 'block' : 'none' } },
+            h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets' }),
           ),
         ),
         previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),

@@ -1,6 +1,6 @@
 # SleepyZone Character Lab — 设计文档
 
-- 状态：v7.0 — 只做角色卡生成
+- 状态：v7.1 — 角色卡 + 发型 / 服装 / 姿势素材库
 - 日期：2026-12-02
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 插件目录：`/Users/zhaojizong/Developer/creation/sleepy-character-lab`
@@ -11,64 +11,87 @@
 
 ## 1. 定位
 
-> 上传一张参考图，补几条设定，生成一张可复用的初始角色卡。
+> 给角色设计者用的本地生产工具：做一张初始角色卡，也把参考图里的发型、服装和姿势拆成可复用素材。
 
-插件只做这一件事：
+两个页面：
 
-- 输入：**参考图（必填）** + 基本信息（全选填）+ 补充要求
-- 输出：一张横版 4:3 初始角色卡
-- 生成：本机 Codex CLI
+- **角色卡**：参考图（必填）+ 基本信息（选填）→ 固定版式角色卡。
+- **素材库**：参考图（上传或 URL）→ 解析发型 / 服装 / 姿势 → 各生成一张白底素材图 → 入库。
 
-参考图是人物身份的唯一依据。基本信息只补足参考图没有说明的部分。不再提供角色库、换装、姿势、衍生图、模板页或提示词编辑器。
+素材库的产出是普通文件夹：`index.json` + 图片，其他项目可以直接读取，不依赖插件运行时。
 
 ### 已确认的产品决定
 
 - 中文优先
-- 参考图必填；基本信息不强制
-- 只做初始角色卡，不做后续换装与日常图
-- 卡面固定为选角档案版式，不随资料改变布局
-- 图片和草稿存本地，不上传图床
-- 使用本机 Codex CLI，不保存 API Key
+- 角色卡：参考图必填，基本信息不强制
+- 素材库：三类一起解析，可勾选入库类型
+- 新图统一白底素材图：
+  - 服装 → 隐形人台
+  - 发型 → 无面人台头
+  - 姿势 → 灰色关节人偶
+- 素材库存 `~/Documents/character-lab/library/`
+- 每个类型一份 `index.json`，图片相对 `library/` 存放
+- 使用本机 Codex CLI：视觉解析 + 图片生成
 - 只支持成年角色；不生成裸露、性化内容
+- 参考图不复制品牌标志、文字和原人物身份
 
 ### 不做什么
 
-- 不做角色列表、编辑器、多角色管理
-- 不做服装库、姿势库、表情库、衍生图
-- 不做模板补全、提示词复制、Markdown 规格板
-- 不做 JSON 导入导出、文件夹备份、云同步
+- 不做换装合成、搭配预览、角色卡批量生成
+- 不做云端同步、账号、付费
+- 不做第三方素材抓取站
 - 不做云端图片 API、ComfyUI 适配
-- 不做独立站点发布
+- 不做独立站点发布（站点可以读库）
 
 ---
 
 ## 2. 用户流程
 
+### 2.1 角色卡
+
 ```text
 打开侧边栏「角色实验室」
-→ 上传参考图（PNG / JPG / WebP，≤ 20 MB）
-→ 填基本信息（姓名、性别、年龄、地区、身高、职业、爱好、性格）
-→ 可写补充要求
+→ 上传参考图（必填）
+→ 填基本信息（全选填）
 → 点「生成角色卡」
-→ 等待 30–90 秒
-→ 预览 / 复制图片 / 下载
+→ 预览 / 复制 / 下载
 ```
 
-刷新后草稿、参考图、最近生成的卡都还在。
+### 2.2 素材库
 
-参考图缺失时生成按钮不可用；Host 接口也会拒绝没有 `referenceImageId` 的请求。
+```text
+切到「素材库」
+→ 上传参考图，或粘贴图片 URL 抓取
+→ 勾选发型 / 服装 / 姿势
+→ 点「解析参考图」
+→ 校对名称、描述、prompt、结构化字段
+→ 点「生成选中 N 项」
+→ 三类白底素材图依次生成并入库
+→ 在「素材库」子页浏览 / 搜索 / 查看 / 删除
+```
+
+一张参考图默认拆成三条。解析和每次出图都是单独请求，前端依次调用。
 
 ---
 
 ## 3. 界面与交互
 
-### 3.1 布局
+### 3.1 页面结构
 
 ```text
-SLEEPYZONE / CHARACTER LAB                   已保存 · N CARDS
-角色卡
-一张参考图，几条设定，生成可复用的初始角色卡。
+SLEEPYZONE / CHARACTER LAB            已保存 · N CARDS / M ASSETS
+角色卡 / 素材库                              [角色卡] [素材库]
+──────────────────────────────────────────────────────────────
+当前页面内容
+```
 
+- 顶部标签切换两个页面
+- 角色卡页保持原来的两栏布局
+- 素材库页有两个子页：`入库` / `素材库 N`
+
+### 3.2 角色卡页
+
+```text
 ┌────────────────────┐  ┌──────────────────────────────┐
 │ 参考图    必填      │  │ 角色卡   [生成角色卡][复制][下载]│
 │ 上传 / 预览 / 更换  │  │                              │
@@ -76,61 +99,77 @@ SLEEPYZONE / CHARACTER LAB                   已保存 · N CARDS
 │ 基本信息   选填      │  │                              │
 │ 8 个字段 + 补充要求  │  └──────────────────────────────┘
 └────────────────────┘  最近生成
-                        [缩略图] [缩略图] [缩略图]
 ```
 
-- 左侧是输入，右侧是结果；窄窗口下纵向堆叠
-- 主操作放在结果面板标题栏，短窗口下也不用滚到底部
-- 输入区固定 400px 上限，卡图区自适应
-- 页面继承 DSH 主题变量，不写死品牌色
+- 生成按钮在结果面板标题栏，短窗口下不用滚到底部
+- 最近生成最多 12 张
 
-### 3.2 状态
+### 3.3 素材库 · 入库
+
+```text
+┌────────────────────┐  ┌──────────────────────────────┐
+│ 参考图    必填      │  │ 解析结果     [生成选中 N 项]  │
+│ 上传 / URL / 更换   │  │ ┌────────┐ ┌────────┐        │
+├────────────────────┤  │ │ 发型   │ │ 服装   │        │
+│ 入库类型            │  │ │ 表单   │ │ 表单   │        │
+│ ☑ 发型 ☑ 服装 ☑ 姿势│  │ └────────┘ └────────┘        │
+│ [解析参考图]        │  │ ┌────────┐                   │
+└────────────────────┘  │ │ 姿势   │                   │
+                        │ └────────┘                   │
+                        └──────────────────────────────┘
+```
+
+- 参考图支持文件上传和 URL 抓取
+- 解析后每类变成可编辑表单：中文名、英文名、描述、prompt、标签、结构化字段
+- 单类可单独「生成素材图」；也可以「生成选中 N 项」按顺序生成
+- 已生成的一类显示白底图和标签，可「查看」详情
+- 生成失败显示错误，可重试
+
+### 3.4 素材库 · 库
+
+- 类型筛选：全部 / 发型 / 服装 / 姿势
+- 搜索名称、描述、标签、prompt
+- 卡片网格：3:4 图片、名称、类型、标签
+- 详情弹窗：大图、描述、字段、prompt、复制图片、复制 prompt、删除
+- 「复制路径」复制库目录
+- 空库提示去入库
+
+### 3.5 状态
 
 | 状态 | 表现 |
 | --- | --- |
-| 未上传参考图 | 虚线拖拽区；生成按钮禁用 |
-| 上传中 | 按钮显示“上传中…”，拖拽区禁用 |
-| 已上传 | 参考图预览 + 更换 / 移除 |
-| 生成中 | 预览区显示 `GENERATING` 与等待说明；字段、上传、删除禁用 |
-| 生成成功 | 主预览切到新卡；toast「角色卡已生成」；历史 +1 |
-| 生成失败 | toast 显示错误，保留原有卡 |
-| 保存中 / 已保存 / 保存失败 | 顶栏状态文字 |
-| 无卡 | 预览区空状态：先上传参考图 / 点生成 |
-
-### 3.3 关键动作
-
-| 动作 | 结果 |
-| --- | --- |
-| 上传 / 拖入参考图 | 写入 `images/<id>`，更新草稿 |
-| 更换参考图 | 上传新图，删除旧参考图文件 |
-| 移除参考图 | 清空草稿并删除文件；已生成的卡不受影响 |
-| 生成角色卡 | 编译提示词 → Host → Codex → 存入本地库 |
-| 复制图片 | 写入剪贴板（PNG） |
-| 下载图片 | 以角色名命名下载 |
-| 查看大图 | 模态预览 |
-| 删除历史卡 | 二次确认，删除记录和图片文件 |
-| 编辑字段 | 500ms 防抖自动保存 |
-
-最近生成最多保留 12 张，超出时删除最旧的图片文件。
+| 未上传参考图 | 虚线拖拽区；解析按钮禁用 |
+| 解析中 | 按钮显示「解析中…」；字段禁用 |
+| 解析完成 | 三类表单出现，默认全选 |
+| 生成中 | 对应卡片「生成中…」；其他生成按钮禁用 |
+| 已入库 | 卡片显示图片和标签；顶部「已全部入库」 |
+| 生成失败 | 卡片显示错误；按钮变「重试」 |
+| 库为空 | 空状态 + 「去入库」 |
 
 ---
 
 ## 4. 数据模型
 
-`library.json`：
+### 4.1 角色卡库
+
+`library.json`（`schemaVersion: 2`）：
 
 ```ts
 interface Library {
   schemaVersion: 2
-  draft: Draft
+  draft: { profile: Profile; notes: string; referenceImageId: string | null }
   cards: Card[]
-  updatedAt: string
 }
 
-interface Draft {
+interface Card {
+  id: string
+  imageId: string
+  prompt: string
   profile: Profile
-  notes: string
   referenceImageId: string | null
+  width: number
+  height: number
+  createdAt: string
 }
 
 interface Profile {
@@ -143,193 +182,290 @@ interface Profile {
   hobbies: string
   personality: string
 }
+```
 
-interface Card {
+### 4.2 素材库
+
+`library/<type>/index.json`（`schemaVersion: 1`）：
+
+```ts
+type AssetType = 'hair' | 'outfit' | 'pose'
+
+interface AssetIndex {
+  schemaVersion: 1
+  type: AssetType
+  updatedAt: string
+  items: AssetEntry[]
+}
+
+interface AssetEntry {
   id: string
-  imageId: string
+  type: AssetType
+  name: string
+  nameEn: string
+  desc: string
   prompt: string
-  profile: Profile       // 生成时的资料快照
-  referenceImageId: string | null
+  tags: string[]
+  fields: HairFields | OutfitFields | PoseFields
+  image: string          // 相对 library/
+  thumb: string          // 相对 library/；列表缩略图
   width: number
   height: number
+  source: { image: string; url: string }
   createdAt: string
+  updatedAt: string
+}
+
+interface HairFields {
+  length: string
+  bangs: string
+  texture: string
+  color: string
+  styling: string
+}
+
+interface OutfitFields {
+  silhouette: string
+  pieces: string[]
+  layers: string[]
+  fabrics: string[]
+  details: string[]
+  palette: string[]
+}
+
+interface PoseFields {
+  pose: string
+  camera: string
+  framing: string
+  mood: string
 }
 ```
 
-原则：
+`library/index.json` 汇总：
 
-- 所有字段都是字符串，空字符串表示未填写
-- 图片文件在 `images/`，`library.json` 只存 `imageId`
-- `card.profile` 是快照；之后修改草稿不会改变旧卡的档案
-- ID 使用随机值，不用名字做键
-- 读取时规范化；缺字段补空
+```json
+{
+  "schemaVersion": 1,
+  "updatedAt": "...",
+  "types": {
+    "hair": { "index": "hair/index.json", "count": 0 },
+    "outfit": { "index": "outfit/index.json", "count": 0 },
+    "pose": { "index": "pose/index.json", "count": 0 }
+  }
+}
+```
 
-### 4.1 v1 → v2 迁移
+### 4.3 原则
 
-旧版数据是 `{ schemaVersion: 1, characters: [...] }`。读取时：
-
-- 每个角色的 `role: 'card'` 图片转成一条 `card`
-- 最近编辑的角色模板通过 `profileFromTemplate` 转成 `draft.profile`
-- `imageRequirements` 转成 `draft.notes`
-- `look` 图片不再出现在新数据里（文件保留，不主动删除）
-- 迁移结果在下一次自动保存时写回
+- 所有素材图是白底展示图，不含原人物身份、背景、文字
+- `image` / `source.image` 都相对 `library/`，方便其他项目整体搬走
+- `source` 只做追溯，不参与展示
+- 一类素材一条记录；一张参考图可产出多条
+- 图片文件按实际格式保存（PNG / JPG / WebP）
 
 ---
 
 ## 5. Host API
 
-同源前缀：`/plugin/sleepy-character-lab/api`
+前缀：`/plugin/sleepy-character-lab/api`
+
+### 5.1 角色卡
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/library` | 读取草稿和卡列表，v1 自动迁移 |
-| PUT | `/library` | 原子写入 `library.json` |
-| GET | `/image/:id` | 读取图片，按文件扩展名返回 MIME |
-| PUT | `/image/:id` | 写入图片，按文件头嗅探 PNG / JPG / WebP |
-| DELETE | `/image/:id` | 删除图片（所有支持扩展名） |
-| POST | `/generate` | `{ prompt, referenceImageId }`，返回图片二进制 |
-| GET | `/health` | busy、库目录、Codex 命令、模型 |
-| GET | `/prompts.js` | 给浏览器动态导入的提示词模块 |
+| GET / PUT | `/library` | 读取 / 保存角色卡草稿和卡 |
+| GET / PUT / DELETE | `/image/:id` | 角色卡和角色参考图 |
+| POST | `/generate` | `{ prompt, referenceImageId }` → 图片二进制 |
+| GET | `/prompts.js` | 浏览器动态导入的提示词模块 |
+| GET | `/health` | 运行状态 |
+
+### 5.2 素材库
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/assets` | 三类索引 + 库目录 |
+| GET | `/assets/info` | 库目录 + 数量 |
+| GET / PUT / DELETE | `/assets/reference/:id` | 素材参考图 |
+| POST | `/assets/fetch` | `{ url }` 抓取网络图片 |
+| POST | `/assets/analyze` | `{ referenceImageId }` → 三类解析 |
+| POST | `/assets/generate` | `{ type, referenceImageId, asset, sourceUrl }` → 生成并入库 |
+| GET | `/assets/:type/image/:id` | 读素材图 |
+| GET / PUT | `/assets/:type/thumb/:id` | 读 / 写列表缩略图 |
+| GET / DELETE | `/assets/:type/:id` | 读 / 删单条素材 |
 
 约束：
 
-- `/generate` 要求 `referenceImageId` 且文件存在；同时只跑一个任务
-- 提示词上限 6000 字符
-- 图片请求体上限 25 MB；JSON 上限 8 MB
+- `/generate`、`/assets/generate`、`/assets/analyze` 各自单任务，忙时返回 409
+- 参考图 25 MB 上限；提示词 6000 字符
 - 全部请求走 `connection.admit` 同源认证
-- 生成失败返回 JSON 错误，附 Codex 输出尾部
+- 失败返回 JSON `{ error: { code, message, detail? } }`
 
 ---
 
-## 6. 图片与存储
+## 6. 本地存储
 
 ```text
 ~/Documents/character-lab/
-  library.json
+  library.json                 # 角色卡草稿 + 卡列表
   images/
     img_xxx.png
-    img_yyy.jpg
-    img_zzz.webp
+  library/                     # 素材库
+    index.json
+    README.md
+    hair/index.json
+    hair/images/
+    hair/thumbs/
+    outfit/index.json
+    outfit/images/
+    outfit/thumbs/
+    pose/index.json
+    pose/images/
+    pose/thumbs/
+    _sources/
+      ref_xxx.png
 ```
 
-- `SCL_LIBRARY_DIR` 可覆盖目录
-- 参考图按原格式保存，不转码、不压缩
-- 生成的卡图保留 Codex 返回的原始 PNG
-- 图片 GET 设置 `immutable` 长缓存；图片 ID 唯一，不会读到大图
-- 写入使用临时文件 + rename，避免半截 JSON / 图片
+- `SCL_LIBRARY_DIR` 可覆盖根目录
+- 写入使用临时文件 + rename
+- 素材库首次访问时自动建目录、README 和汇总索引
+- 图片按文件头嗅探格式，按真实扩展名返回 MIME
+- 入库后由浏览器生成 460px WebP 缩略图，列表用缩略图，详情用原图
+- `_sources` 保留参考图，方便追溯和重跑；不参与展示
 
 ---
 
-## 7. 提示词结构
+## 7. 提示词
 
-`prompts.js` 的 `buildCardPrompt(profile, notes)`：
+### 7.1 角色卡
+
+`buildCardPrompt(profile, notes)`：
 
 ```text
-任务与参考图优先级
-+ 角色资料（只列有值的字段）
+任务 + 参考图优先级
++ 角色资料
 + 参考图一致性规则
-+ 性别对应的选角段落（缺省为中性）
++ 性别选角段落
 + 妆发与神情
 + 固定初始服装
-+ 固定 4:3 版式（页眉 / 三栏 / 细节 / 表情 / 页脚）
++ 固定 4:3 版式
 + 用光
-+ 卡面文字约束
-+ 补充要求（可选）
++ 补充要求
 ```
 
-### 版式要点
+### 7.2 素材解析
 
-- 全页：页眉 8%、主体 88%、页脚 4%
-- 主体三栏：23% / 30% / 47%
-- 左栏：正面全身 + 身高尺 + 头身比
-- 中栏：三视图 + 身体比例线稿
-- 右栏：头部三视图 + 细节 + 6 表情
-- 页眉档案栏：AGE / REGION / HEIGHT；OCCUPATION / INTERESTS
-- 缺项用短横；没有资料的数值不编造
-- 页脚：SAME PERSON / SAME BODY / INITIAL CHARACTER CARD
+`buildAssetAnalysisPrompt()` + `assets.schema.json`：
 
-### 参考图规则
+- 用 Codex 视觉能力读参考图
+- 忽略身高尺、文字、边框、水印
+- 只分析主体人物
+- 输出 `hair` / `outfit` / `pose` 三块：
+  - `name`、`nameEn`、`desc`、`prompt`、`tags`
+  - `fields`：按类型的结构化字段
+- 中性、非性化；不编造品牌、材质或看不见的细节
 
-- 同一张脸、同一骨相、同一肤色、同一发型、同一身高和体型
-- 所有视图同一个人；不能换脸、换族裔或出现第二个人
-- 不复制参考图的背景、姿势、服装、文字和排版
-- 卡内统一素色运动内衣 + 平角短裤、赤足
-- 痣、疤痕、耳饰、发缝等标志保持在人物同一侧
+### 7.3 素材图
 
-### 外层 Codex 指令
+`buildAssetImagePrompt(type, asset)`：
 
-`buildCodexImagePrompt` 要求 Codex：
+- 发型：无面人台头，四分之三正面
+- 服装：隐形人台，正面全身
+- 姿势：灰色关节人偶，全身
+- 统一 3:4、暖白无缝背景、柔和棚拍光
+- 不复制原人物、背景、文字、排版、身高尺和边框
+- 不出现文字、水印、logo、品牌标志
 
-- 只调用一次图片生成工具
-- 不用 shell / 文件 / 浏览器等其他工具
-- 不问问题、不解释
-- 只返回生成图片的绝对路径
-- 把附件当作人物身份参考
+`buildAssetCodexInstruction(type, prompt)` 要求 Codex 只调用一次图片生成工具，只返回图片绝对路径。
 
 ---
 
-## 8. Codex 生成
+## 8. Codex 调用
+
+### 8.1 图片生成
 
 ```text
-POST /generate
-→ 校验参考图存在
-→ mkdtemp 工作目录
-→ codex exec -m gpt-6-sol -i <reference> -- <instruction>
-→ 从输出路径或 ~/.codex/generated_images 找最新图片
-→ 读取字节，按扩展名返回 MIME
+codex exec -m gpt-6-sol
+  -c model_reasoning_effort="low"
+  --skip-git-repo-check --ephemeral -s read-only
+  -C <tmp> -i <reference> -- <instruction>
 ```
 
-- 超时 240 秒；超时先 SIGTERM 再 SIGKILL
-- 一次只跑一个任务，返回 409 表示忙
-- `CODEX_COMMAND` 可覆盖命令；否则依次找 `~/.local/bin/codex`、Homebrew、`/usr/local/bin`
-- 不保存 API Key；不把图片上传到第三方图床
-- 生成内容仍受 Codex / 模型服务的内容政策约束
+- 从输出路径或 `~/.codex/generated_images` 找最新图片
+- 240 秒超时；失败返回尾部输出
+- 角色卡和素材图共用 `generateImageBytes`
+
+### 8.2 视觉解析
+
+```text
+codex exec -m gpt-6-sol
+  -c model_reasoning_effort="low"
+  --skip-git-repo-check --ephemeral -s read-only
+  -C <tmp> -i <reference>
+  --output-schema <tmp>/assets.schema.json
+  -o <tmp>/analysis.json
+  -- <analysis prompt>
+```
+
+- Schema 在运行时复制到临时目录，兼容打包后的 asar
+- 输出 JSON 解析失败时尝试截取 `{...}`，仍失败返回 502
+- 180 秒超时
+
+### 8.3 网络参考图
+
+- `POST /assets/fetch` 只允许 `http/https`
+- 20 秒超时、25 MB 上限
+- 先看 content-type，最终按文件头嗅探
+- 返回最终 URL 和保存后的参考图 id
 
 ---
 
 ## 9. 视觉
 
-- 继承 DSH 主题：`--dsw-alias-*` token
-- 等宽字体用于品牌行、状态、小标签；正文用无衬线
-- 细边框、低对比、暖白卡面背景
-- 生成按钮用主按钮填充色，不另造品牌色
-- 卡图本身是暖白纸底、墨黑衬线字的产品图，与面板 UI 区分
-- 窄窗口：字段单列、卡图区最小高度 300px
+- 继承 DSH 主题 token
+- 等宽字体用于品牌行、状态、小标签
+- 细边框、低对比、暖白卡面
+- 素材库卡片使用 3:4 图片；详情用大图 + 右侧资料
+- 窄窗口：单列；弹窗单列
 
 ---
 
 ## 10. 验收标准
 
-已实现并验证：
+已验证：
 
-- 侧边栏出现「角色实验室」，点击打开角色卡页
-- 旧 v1 数据自动迁移，卡图保留，资料进入草稿
-- 上传 PNG / JPG 参考图，Host 正确识别格式并返回对应 MIME
-- 未上传参考图时生成按钮禁用；接口返回 400
-- 用真实参考图 + 基本信息跑通完整生成：新卡包含角色名、年龄、地区、身高、职业、爱好
-- 新卡自动成为主预览，历史 +1
-- 删除卡和参考图会删除对应图片文件
-- 刷新后草稿与卡仍在
-- 亮色主题正常
+- 角色卡页和素材库页可通过顶部标签切换
+- 角色卡旧 v1 数据自动迁移；2 张旧卡保留
+- 素材库解析一张全身参考图，得到发型 / 服装 / 姿势三条
+- 三类分别生成白底素材图：
+  - 发型：无面人台头
+  - 服装：隐形人台
+  - 姿势：灰色关节人偶
+- 三类自动入库，生成 `index.json`、图片和 460px WebP 缩略图，图片尺寸 1086×1448 写入
+- 素材库网格、详情、复制 prompt、删除、缩略图加载可用；筛选和搜索已实现
+- 删除素材会删除图片和缩略图，保留来源参考图
+- 网络 URL 抓取参考图可用，返回 image/png
+- 不带参考图的角色卡生成、素材解析和素材生成请求返回 400
+- 素材库路径可复制；`library/README.md` 说明格式
 
 尚未验证：
 
-- 暗色主题的实际对比度
-- 窄窗口 / 移动端布局的实机观感
-- 12 张上限滚动淘汰的长期表现
-- 真实照片参考图的生成质量（测试用的是生成图裁切）
-- 用户桌面 Electron 窗口中的刷新后观感（测试在独立浏览器会话完成）
+- 暗色主题下的素材库和详情弹窗
+- 100 张以上素材的网格性能（已有 460px 缩略图）
+- 真实照片参考图的解析质量（测试用生成图裁切）
+- 复杂服装/多人参考图的解析稳定性
+- 素材库条目编辑（当前不支持入库后改元数据，需删除后重做）
 
 ---
 
 ## 11. 已知限制与后续
 
-- 一次只生成一张卡；不支持批量或队列
-- 参考图只有一张；不支持多角度参考
-- 卡面文字仍可能出现模型拼写偏差或多余标签
-- 版式固定，不能选择横版 / 竖版、内裤 / 短裤等变体
-- 迁移会丢弃旧的 `look` 图记录（文件不删）
-- 后续若需要，优先补：多参考图、生成失败重试、卡面文字容错、可选版式
+- 一次只解析一张参考图
+- 默认三类一起解析；不能只解析某类（可以只生成某类）
+- 缩略图在浏览器生成；生成失败时列表会退回原图
+- 入库后不能改名称/描述/prompt；只能删除重做
+- 参考图保存在 `_sources/`，不会自动清理
+- 姿势灰模仍可能带有参考图的体型特征；已要求中性，但不保证完全无性别特征
+- 后续优先：条目编辑、批量入库、库导出 data.js、库同步
 
 ---
 
@@ -337,9 +473,10 @@ POST /generate
 
 | 文件 | 职责 |
 | --- | --- |
-| `index.js` | Host：本地库、图片、Codex 调用、同源 API |
-| `client.js` | 浏览器：侧边栏 / 主面板注册、上传、表单、预览、历史 |
-| `prompts.js` | 字段定义、提示词编译、Codex 外层指令、旧模板迁移 |
+| `index.js` | Host：角色卡库、素材库、图片、Codex 图片生成与视觉解析、同源 API |
+| `client.js` | 浏览器：侧边栏 / 主面板、角色卡页、素材库入库页和库页 |
+| `prompts.js` | 角色卡提示词、素材解析/出图提示词、类型与字段定义 |
+| `assets.schema.json` | Codex 视觉解析的输出 JSON Schema |
 | `locale/*.json` | 插件标题与详情描述 |
 | `docs/DETAIL.md` | 插件详情页 |
 | `docs/DESIGN.md` | 本文档 |

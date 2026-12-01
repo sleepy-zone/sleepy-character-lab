@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Character Lab",
-    "description": "SleepyZone Character Lab: upload a reference image, add optional basic info, and generate a reusable initial character card.",
+    "description": "SleepyZone Character Lab: generate character cards and build reusable local hair, outfit, and pose libraries from reference images.",
     "detail": "docs/DETAIL.md"
   },
   "panel": "Character Lab"

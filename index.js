@@ -17,14 +17,28 @@ import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { blankProfile, buildCodexImagePrompt, profileFromTemplate } from './prompts.js'
+import {
+  ASSET_FIELD_DEFS,
+  ASSET_TYPES,
+  blankProfile,
+  buildAssetAnalysisPrompt,
+  buildAssetCodexInstruction,
+  buildAssetImagePrompt,
+  buildCodexImagePrompt,
+  profileFromTemplate,
+} from './prompts.js'
 
 const API = '/plugin/sleepy-character-lab/api'
 const MAX_JSON_BODY = 8 * 1024 * 1024
 const MAX_IMAGE_BODY = 25 * 1024 * 1024
 const MAX_PROMPT = 6000
 const GENERATION_TIMEOUT_MS = 240_000
+const ANALYSIS_TIMEOUT_MS = 180_000
 const IMAGE_MODEL = 'gpt-6-sol'
+const ANALYSIS_MODEL = 'gpt-6-sol'
+const ASSET_TYPE_KEYS = ASSET_TYPES.map((item) => item.key)
+const ASSET_TYPE_SET = new Set(ASSET_TYPE_KEYS)
+const ASSET_FIELDS = ASSET_FIELD_DEFS
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/
 
 const IMAGE_FORMATS = [
@@ -34,6 +48,8 @@ const IMAGE_FORMATS = [
 ]
 
 let generating = false
+let analyzing = false
+let generatingAsset = false
 
 function expandHome(value) {
   if (value === '~') return os.homedir()
@@ -443,15 +459,11 @@ async function resolveCodexCommand() {
   return 'codex'
 }
 
-async function generateWithCodex(prompt, referenceImageId) {
-  const reference = await existingImageFile(referenceImageId)
-  if (!reference) throw httpError(404, '参考图不存在，请重新上传')
-
+async function generateImageBytes(instruction, referenceFile) {
   const root = generatedRoot()
   await fs.mkdir(root, { recursive: true })
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-codex-'))
   const started = Date.now()
-  const instruction = buildCodexImagePrompt(prompt)
   const command = await resolveCodexCommand()
   const args = [
     'exec',
@@ -461,7 +473,7 @@ async function generateWithCodex(prompt, referenceImageId) {
     '--ephemeral',
     '-s', 'read-only',
     '-C', workdir,
-    '-i', reference.file,
+    '-i', referenceFile.file,
     '--', instruction,
   ]
   try {
@@ -490,6 +502,593 @@ async function generateWithCodex(prompt, referenceImageId) {
   } finally {
     await fs.rm(workdir, { recursive: true, force: true }).catch(() => {})
   }
+}
+
+async function generateWithCodex(prompt, referenceImageId) {
+  const reference = await existingImageFile(referenceImageId)
+  if (!reference) throw httpError(404, '参考图不存在，请重新上传')
+  return generateImageBytes(buildCodexImagePrompt(prompt), reference)
+}
+
+// ---------------------------------------------------------------------------
+// Asset library: hair / outfit / pose
+// ---------------------------------------------------------------------------
+
+const ASSET_README = `# Character Asset Library
+
+由 SleepyZone Character Lab 生成的角色素材库。发型、服装、姿势各一份索引，图片按类型存放。
+
+## 目录
+
+~~~
+index.json         汇总
+hair/index.json    发型索引
+hair/images/       发型图
+hair/thumbs/       发型缩略图
+outfit/index.json  服装索引
+outfit/images/     服装图
+outfit/thumbs/     服装缩略图
+pose/index.json    姿势索引
+pose/images/       姿势图
+pose/thumbs/       姿势缩略图
+_sources/          参考图来源（不参与展示）
+~~~
+
+## 索引格式
+
+每个类型索引：
+
+~~~json
+{
+  "schemaVersion": 1,
+  "type": "hair",
+  "updatedAt": "2026-12-02T00:00:00.000Z",
+  "items": [
+    {
+      "id": "hair_...",
+      "name": "侧分短波波头",
+      "nameEn": "Side-Parted Short Bob",
+      "desc": "中文描述",
+      "prompt": "英文复用片段",
+      "tags": ["短发", "侧分"],
+      "fields": { "length": "下颌附近", "bangs": "侧分", "texture": "略蓬松", "color": "深棕色", "styling": "自然侧分" },
+      "image": "hair/images/hair_....png",
+      "thumb": "hair/thumbs/hair_....webp",
+      "width": 1086,
+      "height": 1448,
+      "source": { "image": "_sources/ref_....png", "url": "" },
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "updatedAt": "2026-12-02T00:00:00.000Z"
+    }
+  ]
+}
+~~~
+
+- image、thumb 和 source.image 都相对于本目录
+- 其他项目直接读 index.json，按 fields 或 prompt 使用
+- 图片是白底素材图：服装为隐形人台，发型为无面人台头，姿势为灰色关节人偶
+- 只保留可见特征，不含原图人物身份、背景和文字
+`
+function assetsRoot() {
+  return path.join(libraryDir(), 'library')
+}
+
+function assetTypeDir(type) {
+  return path.join(assetsRoot(), type)
+}
+
+function assetIndexFile(type) {
+  return path.join(assetTypeDir(type), 'index.json')
+}
+
+function assetImagesDir(type) {
+  return path.join(assetTypeDir(type), 'images')
+}
+
+function assetThumbsDir(type) {
+  return path.join(assetTypeDir(type), 'thumbs')
+}
+
+function assetSourcesDir() {
+  return path.join(assetsRoot(), '_sources')
+}
+
+function assetSourceFile(id, ext) {
+  return path.join(assetSourcesDir(), id + ext)
+}
+
+function blankAssetIndex(type) {
+  return { schemaVersion: 1, type, updatedAt: new Date().toISOString(), items: [] }
+}
+
+async function ensureAssetDirs() {
+  await fs.mkdir(assetsRoot(), { recursive: true })
+  await fs.mkdir(assetSourcesDir(), { recursive: true })
+  for (const type of ASSET_TYPE_KEYS) {
+    await fs.mkdir(assetImagesDir(type), { recursive: true })
+    await fs.mkdir(assetThumbsDir(type), { recursive: true })
+  }
+}
+
+async function ensureAssets() {
+  await ensureAssetDirs()
+  const readme = path.join(assetsRoot(), 'README.md')
+  try {
+    await fs.access(readme)
+  } catch {
+    await writeAtomic(readme, ASSET_README)
+  }
+  const aggregate = path.join(assetsRoot(), 'index.json')
+  try {
+    await fs.access(aggregate)
+  } catch {
+    const types = Object.fromEntries(ASSET_TYPE_KEYS.map((type) => [type, { index: type + '/index.json', count: 0 }]))
+    await writeAtomic(aggregate, JSON.stringify({ schemaVersion: 1, updatedAt: new Date().toISOString(), types }, null, 2) + '\n')
+  }
+}
+
+async function readAssetIndex(type) {
+  await ensureAssets()
+  try {
+    const raw = await fs.readFile(assetIndexFile(type), 'utf8')
+    const data = JSON.parse(raw)
+    return {
+      ...blankAssetIndex(type),
+      ...data,
+      schemaVersion: 1,
+      type,
+      items: Array.isArray(data.items) ? data.items : [],
+    }
+  } catch (error) {
+    if (error?.code === 'ENOENT') return blankAssetIndex(type)
+    if (error instanceof SyntaxError) throw httpError(500, type + '/index.json 不是有效的 JSON')
+    throw error
+  }
+}
+
+async function updateAssetLibraryIndex() {
+  const types = {}
+  for (const type of ASSET_TYPE_KEYS) {
+    const index = await readAssetIndex(type)
+    types[type] = { index: type + '/index.json', count: index.items.length }
+  }
+  const data = { schemaVersion: 1, updatedAt: new Date().toISOString(), types }
+  await writeAtomic(path.join(assetsRoot(), 'index.json'), JSON.stringify(data, null, 2) + '\n')
+}
+
+async function writeAssetIndex(type, items) {
+  const data = { schemaVersion: 1, type, updatedAt: new Date().toISOString(), items }
+  await ensureAssetDirs()
+  await writeAtomic(assetIndexFile(type), JSON.stringify(data, null, 2) + '\n')
+  await updateAssetLibraryIndex()
+  return data
+}
+
+async function readAllAssetIndexes() {
+  const pairs = await Promise.all(ASSET_TYPE_KEYS.map(async (type) => [type, await readAssetIndex(type)]))
+  return Object.fromEntries(pairs)
+}
+
+async function existingAssetSource(id) {
+  for (const format of IMAGE_FORMATS) {
+    const file = assetSourceFile(id, format.ext)
+    try {
+      await fs.access(file)
+      return { file, mime: format.mime }
+    } catch {
+      // Try the next extension.
+    }
+  }
+  return null
+}
+
+async function saveAssetSource(id, bytes, format) {
+  await ensureAssetDirs()
+  await writeAtomic(assetSourceFile(id, format.ext), bytes)
+  for (const other of IMAGE_FORMATS) {
+    if (other.ext === format.ext) continue
+    try { await fs.unlink(assetSourceFile(id, other.ext)) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+  }
+  return { file: assetSourceFile(id, format.ext), mime: format.mime }
+}
+
+async function fetchRemoteImage(url) {
+  let parsed
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw httpError(400, '图片链接不合法')
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw httpError(400, '只支持 http/https 图片链接')
+  let response
+  try {
+    response = await fetch(parsed, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36',
+        accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8',
+      },
+    })
+  } catch (error) {
+    throw httpError(502, '下载参考图失败：' + (error?.message || '网络错误'))
+  }
+  if (!response.ok) throw httpError(502, '下载参考图失败（HTTP ' + response.status + '）')
+  const length = Number(response.headers.get('content-length') || 0)
+  if (length > MAX_IMAGE_BODY) throw httpError(413, '参考图不能超过 25 MB')
+  const bytes = Buffer.from(await response.arrayBuffer())
+  if (bytes.length > MAX_IMAGE_BODY) throw httpError(413, '参考图不能超过 25 MB')
+  const format = sniffImage(bytes)
+  if (!format) throw httpError(415, '链接不是支持的 PNG / JPG / WebP 图片')
+  return { bytes, format, finalUrl: response.url || parsed.href }
+}
+
+function readString(value, limit = 2000) {
+  return typeof value === 'string' ? value.trim().slice(0, limit) : ''
+}
+
+function readStringArray(value, limit = 24, length = 120) {
+  if (!Array.isArray(value)) return []
+  const seen = new Set()
+  const result = []
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const text = item.trim().slice(0, length)
+    if (!text || seen.has(text)) continue
+    seen.add(text)
+    result.push(text)
+    if (result.length >= limit) break
+  }
+  return result
+}
+
+function normalizeAssetType(type, raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  const fields = {}
+  for (const def of ASSET_FIELDS[type] || []) {
+    fields[def.key] = def.multi
+      ? readStringArray(source.fields?.[def.key], 40, 200)
+      : readString(source.fields?.[def.key], 800)
+  }
+  return {
+    name: readString(source.name, 80),
+    nameEn: readString(source.nameEn, 120),
+    desc: readString(source.desc, 2000),
+    prompt: readString(source.prompt, 1200),
+    tags: readStringArray(source.tags, 20, 40),
+    fields,
+  }
+}
+
+function normalizeAssetAnalysis(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw httpError(502, '解析结果格式不正确')
+  const result = { summary: readString(raw.summary, 1000) }
+  for (const type of ASSET_TYPE_KEYS) {
+    const value = raw[type]
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(502, '解析结果缺少 ' + type)
+    result[type] = normalizeAssetType(type, value)
+  }
+  return result
+}
+
+function parseJsonLoose(text) {
+  const trimmed = String(text || '').trim()
+  const fenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
+  try {
+    return JSON.parse(fenced)
+  } catch {
+    // Fall through to the brace slice.
+  }
+  const start = fenced.indexOf('{')
+  const end = fenced.lastIndexOf('}')
+  if (start >= 0 && end > start) {
+    try {
+      return JSON.parse(fenced.slice(start, end + 1))
+    } catch {
+      // Fall through to the error.
+    }
+  }
+  throw httpError(502, 'Codex 没有返回有效的 JSON')
+}
+
+async function analyzeAssetReference(referenceImageId) {
+  const source = await existingAssetSource(referenceImageId)
+  if (!source) throw httpError(404, '参考图不存在，请重新上传')
+  const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-assets-'))
+  const outFile = path.join(workdir, 'analysis.json')
+  const schemaSource = await fs.readFile(new URL('./assets.schema.json', import.meta.url), 'utf8')
+  const schemaPath = path.join(workdir, 'assets.schema.json')
+  await fs.writeFile(schemaPath, schemaSource)
+  const command = await resolveCodexCommand()
+  const args = [
+    'exec',
+    '-m', ANALYSIS_MODEL,
+    '-c', 'model_reasoning_effort="low"',
+    '--skip-git-repo-check',
+    '--ephemeral',
+    '-s', 'read-only',
+    '-C', workdir,
+    '-i', source.file,
+    '--output-schema', schemaPath,
+    '-o', outFile,
+    '--', buildAssetAnalysisPrompt(),
+  ]
+  try {
+    await runProcess(command, args, {
+      cwd: workdir,
+      env: { ...process.env, NO_COLOR: '1' },
+      timeoutMs: ANALYSIS_TIMEOUT_MS,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let text
+    try {
+      text = await fs.readFile(outFile, 'utf8')
+    } catch {
+      throw httpError(502, 'Codex 没有返回解析结果')
+    }
+    return normalizeAssetAnalysis(parseJsonLoose(text))
+  } finally {
+    await fs.rm(workdir, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
+function pngSize(bytes) {
+  if (bytes.length >= 24 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+  }
+  return { width: 0, height: 0 }
+}
+
+function resolveInside(root, relative) {
+  if (typeof relative !== 'string' || !relative) return null
+  const target = path.resolve(root, relative)
+  return isInside(root, target) ? target : null
+}
+
+async function generateAssetEntry(type, referenceImageId, rawAsset, sourceUrl) {
+  const source = await existingAssetSource(referenceImageId)
+  if (!source) throw httpError(404, '参考图不存在，请重新上传')
+  const asset = normalizeAssetType(type, rawAsset)
+  const instruction = buildAssetCodexInstruction(type, buildAssetImagePrompt(type, asset))
+  const image = await generateImageBytes(instruction, source)
+  await ensureAssetDirs()
+  const id = type + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7)
+  const ext = image.mime === 'image/jpeg' ? '.jpg' : image.mime === 'image/webp' ? '.webp' : '.png'
+  const imageRel = type + '/images/' + id + ext
+  await writeAtomic(path.join(assetsRoot(), imageRel), image.bytes)
+  const size = pngSize(image.bytes)
+  const sourceRel = path.relative(assetsRoot(), source.file).split(path.sep).join('/')
+  const timestamp = new Date().toISOString()
+  const entry = {
+    schemaVersion: 1,
+    id,
+    type,
+    name: asset.name,
+    nameEn: asset.nameEn,
+    desc: asset.desc,
+    prompt: asset.prompt,
+    tags: asset.tags,
+    fields: asset.fields,
+    image: imageRel,
+    thumb: '',
+    width: size.width,
+    height: size.height,
+    source: {
+      image: sourceRel,
+      url: typeof sourceUrl === 'string' ? sourceUrl.slice(0, 1000) : '',
+    },
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  }
+  const index = await readAssetIndex(type)
+  await writeAssetIndex(type, [entry, ...index.items])
+  return entry
+}
+
+async function deleteAssetEntry(type, id) {
+  const index = await readAssetIndex(type)
+  const entry = index.items.find((item) => item.id === id)
+  if (!entry) throw httpError(404, '素材不存在')
+  await writeAssetIndex(type, index.items.filter((item) => item.id !== id))
+  const file = resolveInside(assetsRoot(), entry.image)
+  if (file) await fs.unlink(file).catch(() => {})
+  const thumb = resolveInside(assetsRoot(), entry.thumb)
+  if (thumb) await fs.unlink(thumb).catch(() => {})
+  return entry
+}
+
+async function findAssetEntry(type, id) {
+  const index = await readAssetIndex(type)
+  return index.items.find((item) => item.id === id) || null
+}
+
+async function handleAssetRoute(req, res, sub) {
+  if (sub === '/assets' && req.method === 'GET') {
+    const types = await readAllAssetIndexes()
+    return sendJson(res, 200, { libraryDir: assetsRoot(), types })
+  }
+
+  if (sub === '/assets/info' && req.method === 'GET') {
+    const types = await readAllAssetIndexes()
+    const counts = Object.fromEntries(ASSET_TYPE_KEYS.map((type) => [type, types[type].items.length]))
+    return sendJson(res, 200, { libraryDir: assetsRoot(), counts })
+  }
+
+  if (sub === '/assets/fetch' && req.method === 'POST') {
+    const body = await readJson(req, 16 * 1024)
+    const url = typeof body.url === 'string' ? body.url.trim() : ''
+    if (!url) throw httpError(400, '缺少图片链接')
+    const image = await fetchRemoteImage(url)
+    const id = 'ref_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
+    await saveAssetSource(id, image.bytes, image.format)
+    return sendJson(res, 200, { id, url: image.finalUrl, mime: image.format.mime })
+  }
+
+  const sourceMatch = /^\/assets\/reference\/([^/]+)$/.exec(sub)
+  if (sourceMatch && ID_PATTERN.test(sourceMatch[1])) {
+    const id = sourceMatch[1]
+    if (req.method === 'GET') {
+      const source = await existingAssetSource(id)
+      if (!source) throw httpError(404, '参考图不存在')
+      const bytes = await fs.readFile(source.file)
+      res.writeHead(200, {
+        'content-type': source.mime,
+        'cache-control': 'no-store',
+        'content-length': bytes.length,
+      })
+      return res.end(bytes)
+    }
+    if (req.method === 'PUT') {
+      const bytes = await readBody(req, MAX_IMAGE_BODY)
+      if (!bytes.length) throw httpError(400, '参考图内容为空')
+      const format = sniffImage(bytes)
+      if (!format) throw httpError(415, '只支持 PNG、JPG、WebP 图片')
+      await saveAssetSource(id, bytes, format)
+      return sendJson(res, 200, { ok: true, id, mime: format.mime })
+    }
+    if (req.method === 'DELETE') {
+      for (const format of IMAGE_FORMATS) {
+        try { await fs.unlink(assetSourceFile(id, format.ext)) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+      }
+      return sendJson(res, 200, { ok: true, id })
+    }
+    throw httpError(405, 'method not allowed')
+  }
+
+  if (sub === '/assets/analyze' && req.method === 'POST') {
+    if (analyzing) throw httpError(409, '已有一个解析任务在运行')
+    const body = await readJson(req, 16 * 1024)
+    const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
+    if (!ID_PATTERN.test(referenceImageId)) throw httpError(400, '请先上传参考图')
+    if (!(await existingAssetSource(referenceImageId))) throw httpError(404, '参考图不存在，请重新上传')
+    analyzing = true
+    try {
+      const analysis = await analyzeAssetReference(referenceImageId)
+      return sendJson(res, 200, { analysis })
+    } catch (error) {
+      const status = typeof error?.status === 'number' ? error.status : 502
+      return sendJson(res, status, {
+        error: {
+          code: 'analysis-failed',
+          message: error?.message || '解析失败',
+          detail: typeof error?.output === 'string' ? error.output.slice(-1200) : undefined,
+        },
+      })
+    } finally {
+      analyzing = false
+    }
+  }
+
+  if (sub === '/assets/generate' && req.method === 'POST') {
+    if (generatingAsset) throw httpError(409, '已有一个素材生成任务在运行')
+    const body = await readJson(req, 64 * 1024)
+    const type = typeof body.type === 'string' ? body.type : ''
+    if (!ASSET_TYPE_SET.has(type)) throw httpError(400, '未知的素材类型')
+    const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
+    if (!ID_PATTERN.test(referenceImageId)) throw httpError(400, '请先上传参考图')
+    if (!body.asset || typeof body.asset !== 'object' || Array.isArray(body.asset)) throw httpError(400, '缺少素材资料')
+    const sourceUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl : ''
+    generatingAsset = true
+    try {
+      const entry = await generateAssetEntry(type, referenceImageId, body.asset, sourceUrl)
+      return sendJson(res, 200, { entry })
+    } catch (error) {
+      const status = typeof error?.status === 'number' ? error.status : 502
+      return sendJson(res, status, {
+        error: {
+          code: 'asset-generation-failed',
+          message: error?.message || '素材生成失败',
+          detail: typeof error?.output === 'string' ? error.output.slice(-1200) : undefined,
+        },
+      })
+    } finally {
+      generatingAsset = false
+    }
+  }
+
+  const thumbMatch = /^\/assets\/(hair|outfit|pose)\/thumb\/([^/]+)$/.exec(sub)
+  if (thumbMatch && ID_PATTERN.test(thumbMatch[2])) {
+    const type = thumbMatch[1]
+    const id = thumbMatch[2]
+    const index = await readAssetIndex(type)
+    const entry = index.items.find((item) => item.id === id)
+    if (!entry) throw httpError(404, '素材不存在')
+    if (req.method === 'GET') {
+      const file = resolveInside(assetsRoot(), entry.thumb)
+      if (!file) throw httpError(404, '缩略图不存在')
+      let bytes
+      try {
+        bytes = await fs.readFile(file)
+      } catch (error) {
+        if (error?.code === 'ENOENT') throw httpError(404, '缩略图不存在')
+        throw error
+      }
+      res.writeHead(200, {
+        'content-type': mimeFor(file),
+        'cache-control': 'private, max-age=31536000, immutable',
+        'content-length': bytes.length,
+      })
+      return res.end(bytes)
+    }
+    if (req.method === 'PUT') {
+      const bytes = await readBody(req, 2 * 1024 * 1024)
+      if (!bytes.length) throw httpError(400, '缩略图内容为空')
+      const format = sniffImage(bytes)
+      if (!format) throw httpError(415, '只支持 PNG、JPG、WebP 图片')
+      const rel = type + '/thumbs/' + id + format.ext
+      await writeAtomic(path.join(assetsRoot(), rel), bytes)
+      const previous = entry.thumb
+      entry.thumb = rel
+      entry.updatedAt = new Date().toISOString()
+      await writeAssetIndex(type, index.items)
+      if (previous && previous !== rel) {
+        const old = resolveInside(assetsRoot(), previous)
+        if (old) await fs.unlink(old).catch(() => {})
+      }
+      return sendJson(res, 200, { entry })
+    }
+    throw httpError(405, 'method not allowed')
+  }
+
+  const imageMatch = /^\/assets\/(hair|outfit|pose)\/image\/([^/]+)$/.exec(sub)
+  if (imageMatch && req.method === 'GET' && ID_PATTERN.test(imageMatch[2])) {
+    const entry = await findAssetEntry(imageMatch[1], imageMatch[2])
+    if (!entry) throw httpError(404, '素材不存在')
+    const file = resolveInside(assetsRoot(), entry.image)
+    if (!file) throw httpError(404, '素材文件不存在')
+    let bytes
+    try {
+      bytes = await fs.readFile(file)
+    } catch (error) {
+      if (error?.code === 'ENOENT') throw httpError(404, '素材文件不存在')
+      throw error
+    }
+    res.writeHead(200, {
+      'content-type': mimeFor(file),
+      'cache-control': 'private, max-age=31536000, immutable',
+      'content-length': bytes.length,
+    })
+    return res.end(bytes)
+  }
+
+  const entryMatch = /^\/assets\/(hair|outfit|pose)\/([^/]+)$/.exec(sub)
+  if (entryMatch && ID_PATTERN.test(entryMatch[2])) {
+    const type = entryMatch[1]
+    const id = entryMatch[2]
+    if (req.method === 'GET') {
+      const entry = await findAssetEntry(type, id)
+      if (!entry) throw httpError(404, '素材不存在')
+      return sendJson(res, 200, { entry })
+    }
+    if (req.method === 'DELETE') {
+      await deleteAssetEntry(type, id)
+      return sendJson(res, 200, { ok: true, type, id })
+    }
+    throw httpError(405, 'method not allowed')
+  }
+
+  throw httpError(404, 'unknown asset endpoint')
 }
 
 // ---------------------------------------------------------------------------
@@ -540,10 +1139,16 @@ export function apply(ctx, config) {
             return sendJson(res, 200, {
               ok: true,
               busy: generating,
+              analyzing,
+              generatingAsset,
               libraryDir: libraryDir(),
+              assetsDir: assetsRoot(),
               command: await resolveCodexCommand(),
               model: IMAGE_MODEL,
             })
+          }
+          if (sub === '/assets' || sub.startsWith('/assets/')) {
+            return await handleAssetRoute(req, res, sub)
           }
           if (req.method === 'POST' && sub === '/generate') {
             if (generating) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个生成任务在运行' } })

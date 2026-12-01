@@ -109,3 +109,118 @@ export function buildCodexImagePrompt(prompt) {
     prompt,
   ].join('\n')
 }
+
+// ---------------------------------------------------------------------------
+// 素材库：发型 / 服装 / 姿势
+// ---------------------------------------------------------------------------
+
+export const ASSET_TYPES = [
+  { key: 'hair', label: '发型', hint: '长度、分缝、刘海、发色、质感与造型' },
+  { key: 'outfit', label: '服装', hint: '廓形、单品、层次、面料、细节与配色' },
+  { key: 'pose', label: '姿势', hint: '姿势、机位、构图与情绪' },
+]
+
+export const ASSET_FIELD_DEFS = {
+  hair: [
+    { key: 'length', label: '长度' },
+    { key: 'bangs', label: '刘海' },
+    { key: 'texture', label: '质感' },
+    { key: 'color', label: '发色' },
+    { key: 'styling', label: '造型' },
+  ],
+  outfit: [
+    { key: 'silhouette', label: '廓形' },
+    { key: 'pieces', label: '单品', multi: true },
+    { key: 'layers', label: '层次', multi: true },
+    { key: 'fabrics', label: '面料', multi: true },
+    { key: 'details', label: '细节', multi: true },
+    { key: 'palette', label: '配色', multi: true },
+  ],
+  pose: [
+    { key: 'pose', label: '姿势' },
+    { key: 'camera', label: '机位' },
+    { key: 'framing', label: '构图' },
+    { key: 'mood', label: '情绪' },
+  ],
+}
+
+export function buildAssetAnalysisPrompt() {
+  return [
+    '分析附件里的成年人物参考图，提取发型、服装、姿势三类素材，供角色设计库复用。',
+    '忽略图上的身高尺、文字、边框、水印和其他排版，只看人物本身；如果有多人，只分析画面主体那一个人。',
+    '只描述画面里能确认的内容，不编造品牌、材质、版型或看不见的细节；不要复制品牌标志、文字或徽章。',
+    '参考图可能是角色卡或拼图；只提取其中一套最完整的发型、服装和姿势。',
+    '每类给出：中文短名 name、英文短名 nameEn、整理后的中文描述 desc、可直接复用的英文 prompt 片段、标签 tags，以及 fields 里的结构化字段。',
+    '英文 prompt 用逗号分隔的短语，只描述该类；发型和服装不要带入人物身份、背景和画质词；姿势可以保留机位词。',
+    '内容保持中性、非性化；不描述裸露、性行为或未成年人的身体。',
+  ].join('\n')
+}
+
+function fieldLine(def, value) {
+  const display = Array.isArray(value)
+    ? value.map((item) => String(item || '').trim()).filter(Boolean).join('、')
+    : String(value || '').trim()
+  return display ? def.label + '：' + display : ''
+}
+
+export function buildAssetImagePrompt(type, asset) {
+  const defs = ASSET_FIELD_DEFS[type] || []
+  const lines = defs.map((def) => fieldLine(def, asset?.fields?.[def.key])).filter(Boolean)
+  const tail = [
+    (type === 'hair' ? '发型资料：' : type === 'outfit' ? '服装资料：' : '姿势资料：') + (asset?.desc || ''),
+    '英文 prompt：' + (asset?.prompt || ''),
+    ...lines,
+  ].filter((line) => !line.endsWith('：'))
+
+  if (type === 'hair') {
+    return [
+      '生成一张 3:4 竖版、暖白背景的发型素材库展示图。',
+      '把附件参考图中的发型复刻到一具光滑、无五官的米白色人台头和肩颈上。',
+      '四分之三正面视角，完整展示长度、分缝、刘海、层次、发色和发质。',
+      '只参考发型；不要复制参考图的人物脸、皮肤、服装、姿势、背景、文字、排版、身高尺或边框。',
+      '人台没有眼睛、鼻子、嘴、皮肤纹理，也没有身体；不要出现真人。',
+      '暖白无缝背景，柔和均匀的棚拍光，头发结构和发丝清晰，主体居中。',
+      '不要文字、水印、logo、品牌标志、签名或额外道具。',
+      ...tail,
+    ].join('\n')
+  }
+
+  if (type === 'outfit') {
+    return [
+      '生成一张 3:4 竖版、暖白背景的服装素材库展示图。',
+      '把附件参考图中的整套服装穿在隐形人台（ghost mannequin）上，正面全身，完整呈现廓形、层次、面料、配色、结构和细节。',
+      '如果资料包含鞋履或配饰，一起展示；没有资料的部位不要添加。',
+      '只参考服装；不要复制参考图的人物脸、皮肤、头发、姿势、背景、文字、排版、身高尺或边框。',
+      '不出现人体、脸、头发或皮肤；服装保持自然穿着形态。',
+      '暖白无缝背景，柔和均匀的棚拍光，结构和材质清晰，主体居中。',
+      '不要文字、水印、logo、品牌标志、签名或额外道具。',
+      ...tail,
+    ].join('\n')
+  }
+
+  return [
+    '生成一张 3:4 竖版、暖白背景的姿势素材库展示图。',
+    '用一具中性、哑光灰、无五官的关节人偶复刻附件参考图中的姿势，全身入画。',
+    '清楚展示重心、四肢角度、手部位置、身体朝向和镜头视角；按资料的机位和构图。',
+    '人偶没有头发、脸、服装身份或皮肤；不强调性别和解剖细节，肩、胸、腰、胯保持简洁平滑。',
+    '只参考姿势；不要复制参考图的人物、服装、背景、文字、排版、身高尺或边框。',
+    '暖白无缝背景，柔和均匀的棚拍光，轮廓清晰，主体居中。',
+    '不要文字、水印、logo、品牌标志、签名或额外道具。',
+    ...tail,
+  ].join('\n')
+}
+
+export function buildAssetCodexInstruction(type, prompt) {
+  const label = type === 'hair' ? 'hairstyle' : type === 'outfit' ? 'outfit' : 'pose'
+  return [
+    'You are an image generation worker.',
+    'Use the image generation tool exactly once to produce one image.',
+    'Do not use shell commands, file editing, browser tools, or any other tool.',
+    'Do not ask questions. Do not explain.',
+    'After generating the image, reply with only the absolute path of the generated image.',
+    'The attached image is a reference for the ' + label + '. Use it only for the ' + label + '; do not preserve the person, face, skin, background, text, or layout. Do not copy any logo, brand mark, or watermark.',
+    '',
+    'Image prompt:',
+    prompt,
+  ].join('\n')
+}
