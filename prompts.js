@@ -224,3 +224,54 @@ export function buildAssetCodexInstruction(type, prompt) {
     prompt,
   ].join('\n')
 }
+
+// ---------------------------------------------------------------------------
+// 角色创建：参考图生成 + 基本信息补全
+// ---------------------------------------------------------------------------
+
+export function buildReferencePrompt(userPrompt) {
+  const brief = text(userPrompt)
+  return [
+    '生成一张用于角色卡的身份参考图，3:4 竖版，目标 1086×1448 或更高。',
+    '画面只有一位原创成年角色；正面全身，自然站姿，双臂自然下垂，双脚落地；脸、发型和体型清晰。',
+    '简洁的浅灰或米白无缝背景，柔和均匀的棚拍光，真实摄影质感；服装简洁、非暴露、非性化。',
+    '不要文字、水印、logo、边框、拼图、多视图、角色卡排版或夸张姿势；不要出现第二个人。',
+    brief ? '角色设定：' + brief : '未指定设定时，默认为成年东亚角色，安静的日常气质。',
+    '所有角色均为成年人；不要生成未成年人、裸露或性化内容。',
+  ].join('\n')
+}
+
+export function buildReferenceCodexInstruction(prompt) {
+  return [
+    'You are an image generation worker.',
+    'Use the image generation tool exactly once to produce one image.',
+    'Do not use shell commands, file editing, browser tools, or any other tool.',
+    'Do not ask questions. Do not explain.',
+    'After generating the image, reply with only the absolute path of the generated image.',
+    'No reference image is attached. Generate the character reference image from the prompt only.',
+    '',
+    'Image prompt:',
+    prompt,
+  ].join('\n')
+}
+
+export function buildProfileCompletePrompt(profile = {}) {
+  const lines = PROFILE_FIELDS.map((field) => {
+    const value = text(profile?.[field.key])
+    return field.label + '：' + (value || '（未填写）')
+  })
+  return [
+    '你是角色设定助手。根据下面已经填写的信息，补全其余字段，输出 JSON。',
+    '规则：',
+    '- 不要修改已有非空字段；只补空字段。',
+    '- name 必须与 region 的文化背景匹配：region 是日本 → 日式姓名（汉字或假名）；成都/中国 → 中文姓名；巴黎/法国 → 法文名；纽约/美国 → 英文名；地域不明确时，用与已有线索一致的姓名。',
+    '- age 必须是成年人（18–60 岁），写成数字或“24 岁”。',
+    '- gender 与姓名、已有描述一致；没有线索时用“女”。',
+    '- height 与性别、年龄、地区协调，写成“168 cm”这样的形式。',
+    '- occupation、hobbies、personality 具体、简洁，与整体设定一致；personality 控制在 60 字以内。',
+    '- 所有字段都要有值；输出 JSON，不要解释，不要 markdown 代码块。',
+    '',
+    '已有信息：',
+    ...lines,
+  ].join('\n')
+}

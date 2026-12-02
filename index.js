@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   ASSET_FIELD_DEFS,
   ASSET_TYPES,
@@ -25,6 +26,9 @@ import {
   buildAssetCodexInstruction,
   buildAssetImagePrompt,
   buildCodexImagePrompt,
+  buildProfileCompletePrompt,
+  buildReferenceCodexInstruction,
+  buildReferencePrompt,
   profileFromTemplate,
 } from './prompts.js'
 
@@ -34,6 +38,8 @@ const MAX_IMAGE_BODY = 25 * 1024 * 1024
 const MAX_PROMPT = 6000
 const GENERATION_TIMEOUT_MS = 240_000
 const ANALYSIS_TIMEOUT_MS = 180_000
+const PROFILE_TIMEOUT_MS = 120_000
+const MAX_REFERENCE_PROMPT = 2000
 const IMAGE_MODEL = 'gpt-6-sol'
 const ANALYSIS_MODEL = 'gpt-6-sol'
 const ASSET_TYPE_KEYS = ASSET_TYPES.map((item) => item.key)
@@ -50,6 +56,8 @@ const IMAGE_FORMATS = [
 let generating = false
 let analyzing = false
 let generatingAsset = false
+let completingProfile = false
+let generatingReference = false
 
 function expandHome(value) {
   if (value === '~') return os.homedir()
@@ -149,36 +157,45 @@ function normalizeProfile(value) {
   return profile
 }
 
-function normalizeDraft(value) {
-  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
-  return {
-    profile: normalizeProfile(source.profile),
-    notes: text(source.notes, 4000),
-    referenceImageId: typeof source.referenceImageId === 'string' && ID_PATTERN.test(source.referenceImageId)
-      ? source.referenceImageId
-      : null,
-  }
+function newCharacterId() {
+  return 'char_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9)
 }
 
-function normalizeCard(raw) {
-  if (!raw || typeof raw !== 'object') return null
-  if (typeof raw.id !== 'string' || !ID_PATTERN.test(raw.id)) return null
+function normalizeCharacterCard(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   if (typeof raw.imageId !== 'string' || !ID_PATTERN.test(raw.imageId)) return null
   return {
-    id: raw.id,
     imageId: raw.imageId,
     prompt: text(raw.prompt, 8000),
-    profile: normalizeProfile(raw.profile),
-    referenceImageId: typeof raw.referenceImageId === 'string' && ID_PATTERN.test(raw.referenceImageId)
-      ? raw.referenceImageId
-      : null,
     width: Number.isFinite(raw.width) ? raw.width : 0,
     height: Number.isFinite(raw.height) ? raw.height : 0,
     createdAt: text(raw.createdAt, 40) || new Date().toISOString(),
   }
 }
 
-function blankStore() {
+function normalizeCharacter(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const referenceImageId = typeof raw.referenceImageId === 'string' && ID_PATTERN.test(raw.referenceImageId)
+    ? raw.referenceImageId
+    : null
+  const referenceSource = ['upload', 'generated', 'path'].includes(raw.referenceSource)
+    ? raw.referenceSource
+    : (referenceImageId ? 'upload' : null)
+  return {
+    schemaVersion: 3,
+    id: typeof raw.id === 'string' && ID_PATTERN.test(raw.id) ? raw.id : newCharacterId(),
+    profile: normalizeProfile(raw.profile),
+    notes: text(raw.notes, 4000).trim(),
+    referenceImageId,
+    referenceSource,
+    referencePrompt: text(raw.referencePrompt, MAX_REFERENCE_PROMPT).trim(),
+    card: normalizeCharacterCard(raw.card),
+    createdAt: text(raw.createdAt, 40) || new Date().toISOString(),
+    updatedAt: text(raw.updatedAt, 40) || new Date().toISOString(),
+  }
+}
+
+function blankStoreV2() {
   return {
     schemaVersion: 2,
     draft: { profile: blankProfile(), notes: '', referenceImageId: null },
@@ -186,23 +203,29 @@ function blankStore() {
   }
 }
 
+function blankStore() {
+  return {
+    schemaVersion: 3,
+    characters: [],
+  }
+}
+
 function normalizeStore(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(400, 'library must be an object')
-  if (value.schemaVersion !== 2) throw httpError(400, 'unsupported library schemaVersion')
-  if (!Array.isArray(value.cards)) throw httpError(400, 'cards must be an array')
-  const cards = []
+  if (value.schemaVersion !== 3) throw httpError(400, 'unsupported library schemaVersion')
+  if (!Array.isArray(value.characters)) throw httpError(400, 'characters must be an array')
+  const characters = []
   const seen = new Set()
-  for (const raw of value.cards) {
-    const card = normalizeCard(raw)
-    if (card && !seen.has(card.imageId)) {
-      seen.add(card.imageId)
-      cards.push(card)
+  for (const raw of value.characters) {
+    const character = normalizeCharacter(raw)
+    if (character && !seen.has(character.id)) {
+      seen.add(character.id)
+      characters.push(character)
     }
   }
   return {
-    schemaVersion: 2,
-    draft: normalizeDraft(value.draft),
-    cards,
+    schemaVersion: 3,
+    characters,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -249,7 +272,62 @@ function migrateV1(value) {
     }
   }
 
-  return { ...blankStore(), draft, cards, migrated: true }
+  return { ...blankStoreV2(), draft, cards, migrated: true }
+}
+
+// v2 的数据模型是草稿 + 全局卡列表。迁移成每个角色一条记录，卡列表里的每张
+// 卡变成一个角色；如果有独立的草稿，也保留为一个没有卡的角色。
+async function migrateV2(value) {
+  const cards = Array.isArray(value.cards) ? value.cards : []
+  const characters = []
+  for (const card of cards) {
+    const normalized = normalizeCharacterCard(card)
+    if (!normalized) continue
+    let referenceImageId = null
+    if (typeof card.referenceImageId === 'string' && ID_PATTERN.test(card.referenceImageId)) {
+      if (await existingImageFile(card.referenceImageId)) referenceImageId = card.referenceImageId
+    }
+    const createdAt = text(card.createdAt, 40) || new Date().toISOString()
+    characters.push({
+      schemaVersion: 3,
+      id: newCharacterId(),
+      profile: normalizeProfile(card.profile),
+      notes: '',
+      referenceImageId,
+      referenceSource: referenceImageId ? 'upload' : null,
+      referencePrompt: '',
+      card: normalized,
+      createdAt,
+      updatedAt: createdAt,
+    })
+  }
+
+  const draft = value.draft && typeof value.draft === 'object' ? value.draft : null
+  if (draft) {
+    const profile = normalizeProfile(draft.profile)
+    let referenceImageId = null
+    if (typeof draft.referenceImageId === 'string' && ID_PATTERN.test(draft.referenceImageId)) {
+      if (await existingImageFile(draft.referenceImageId)) referenceImageId = draft.referenceImageId
+    }
+    const duplicate = profile.name && characters.some((c) => c.profile.name === profile.name)
+    if ((profile.name || referenceImageId) && !duplicate) {
+      const timestamp = new Date().toISOString()
+      characters.unshift({
+        schemaVersion: 3,
+        id: newCharacterId(),
+        profile,
+        notes: text(draft.notes, 4000),
+        referenceImageId,
+        referenceSource: referenceImageId ? 'upload' : null,
+        referencePrompt: '',
+        card: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      })
+    }
+  }
+
+  return { schemaVersion: 3, characters, updatedAt: new Date().toISOString(), migrated: true }
 }
 
 async function readLibrary() {
@@ -257,7 +335,12 @@ async function readLibrary() {
   try {
     const raw = await fs.readFile(libraryFile(), 'utf8')
     const data = JSON.parse(raw)
-    const store = data?.schemaVersion === 1 ? migrateV1(data) : normalizeStore(data)
+    let store
+    if (data?.schemaVersion === 1) store = migrateV1(data)
+    else if (data?.schemaVersion === 2) store = data
+    else if (data?.schemaVersion === 3) store = normalizeStore(data)
+    else throw httpError(500, '不支持的 library schemaVersion')
+    if (store.schemaVersion === 2) store = await migrateV2(store)
     return { ...store, exists: true, libraryDir: dir }
   } catch (error) {
     if (error?.code === 'ENOENT') {
@@ -473,9 +556,9 @@ async function generateImageBytes(instruction, referenceFile) {
     '--ephemeral',
     '-s', 'read-only',
     '-C', workdir,
-    '-i', referenceFile.file,
-    '--', instruction,
   ]
+  if (referenceFile) args.push('-i', referenceFile.file)
+  args.push('--', instruction)
   try {
     const result = await runProcess(command, args, {
       cwd: workdir,
@@ -509,6 +592,114 @@ async function generateWithCodex(prompt, referenceImageId) {
   if (!reference) throw httpError(404, '参考图不存在，请重新上传')
   return generateImageBytes(buildCodexImagePrompt(prompt), reference)
 }
+
+const PROFILE_LIMITS = {
+  name: 80,
+  gender: 20,
+  age: 20,
+  region: 80,
+  height: 40,
+  occupation: 80,
+  hobbies: 120,
+  personality: 400,
+}
+
+async function runJsonCompletion(prompt, schemaName, timeoutMs) {
+  const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-json-'))
+  const outFile = path.join(workdir, 'result.json')
+  const schemaSource = await fs.readFile(new URL('./' + schemaName, import.meta.url), 'utf8')
+  const schemaPath = path.join(workdir, schemaName)
+  await fs.writeFile(schemaPath, schemaSource)
+  const command = await resolveCodexCommand()
+  const args = [
+    'exec',
+    '-m', ANALYSIS_MODEL,
+    '-c', 'model_reasoning_effort="low"',
+    '--skip-git-repo-check',
+    '--ephemeral',
+    '-s', 'read-only',
+    '-C', workdir,
+    '--output-schema', schemaPath,
+    '-o', outFile,
+    '--', prompt,
+  ]
+  try {
+    await runProcess(command, args, {
+      cwd: workdir,
+      env: { ...process.env, NO_COLOR: '1' },
+      timeoutMs,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let textValue
+    try {
+      textValue = await fs.readFile(outFile, 'utf8')
+    } catch {
+      throw httpError(502, 'Codex 没有返回结果')
+    }
+    return parseJsonLoose(textValue)
+  } finally {
+    await fs.rm(workdir, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
+async function completeProfile(rawProfile) {
+  const current = normalizeProfile(rawProfile)
+  const suggestion = await runJsonCompletion(buildProfileCompletePrompt(current), 'profile.schema.json', PROFILE_TIMEOUT_MS)
+  const merged = { ...current }
+  const filled = []
+  for (const key of Object.keys(merged)) {
+    if (merged[key]) continue
+    const value = text(suggestion?.[key], PROFILE_LIMITS[key] || 80).trim()
+    if (value) {
+      merged[key] = value
+      filled.push(key)
+    }
+  }
+  return { profile: merged, filled }
+}
+
+async function generateReferenceImage(rawPrompt) {
+  const brief = text(rawPrompt, MAX_REFERENCE_PROMPT).trim()
+  if (!brief) throw httpError(400, '请先填写角色提示词')
+  const image = await generateImageBytes(buildReferenceCodexInstruction(buildReferencePrompt(brief)), null)
+  const id = 'img_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
+  const ext = image.mime === 'image/jpeg' ? '.jpg' : image.mime === 'image/webp' ? '.webp' : '.png'
+  await writeAtomic(imageFile(id, ext), image.bytes)
+  const size = pngSize(image.bytes)
+  return { imageId: id, mime: image.mime, width: size.width, height: size.height }
+}
+
+async function importReferenceImage(rawPath) {
+  let value = text(rawPath, 2000).trim()
+  if (!value) throw httpError(400, '请填写图片路径')
+  if (value.startsWith('file://')) {
+    try {
+      value = fileURLToPath(new URL(value))
+    } catch {
+      throw httpError(400, '图片路径不合法')
+    }
+  } else {
+    value = expandHome(value)
+  }
+  if (!path.isAbsolute(value)) throw httpError(400, '请使用绝对路径或 ~/ 开头的路径')
+  let stat
+  try {
+    stat = await fs.stat(value)
+  } catch {
+    throw httpError(404, '找不到这个文件')
+  }
+  if (!stat.isFile()) throw httpError(400, '这个路径不是文件')
+  if (stat.size > MAX_IMAGE_BODY) throw httpError(413, '图片不能超过 25 MB')
+  const bytes = await fs.readFile(value)
+  const format = sniffImage(bytes)
+  if (!format) throw httpError(415, '只支持 PNG、JPG、WebP 图片')
+  const id = 'img_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
+  await writeAtomic(imageFile(id, format.ext), bytes)
+  const size = pngSize(bytes)
+  return { imageId: id, mime: format.mime, width: size.width, height: size.height, name: path.basename(value) }
+}
+
 
 // ---------------------------------------------------------------------------
 // Asset library: hair / outfit / pose
@@ -1141,6 +1332,8 @@ export function apply(ctx, config) {
               busy: generating,
               analyzing,
               generatingAsset,
+              completingProfile,
+              generatingReference,
               libraryDir: libraryDir(),
               assetsDir: assetsRoot(),
               command: await resolveCodexCommand(),
@@ -1150,6 +1343,65 @@ export function apply(ctx, config) {
           if (sub === '/assets' || sub.startsWith('/assets/')) {
             return await handleAssetRoute(req, res, sub)
           }
+          if (req.method === 'POST' && sub === '/profile/complete') {
+            if (completingProfile) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个补全任务在运行' } })
+            const body = await readJson(req, 32 * 1024)
+            completingProfile = true
+            try {
+              const result = await completeProfile(body.profile || {})
+              return sendJson(res, 200, result)
+            } catch (error) {
+              const status = typeof error?.status === 'number' ? error.status : 502
+              return sendJson(res, status, {
+                error: {
+                  code: 'profile-complete-failed',
+                  message: error?.message || '基本信息补全失败',
+                  detail: typeof error?.output === 'string' ? error.output.slice(-1200) : undefined,
+                },
+              })
+            } finally {
+              completingProfile = false
+            }
+          }
+
+          if (req.method === 'POST' && sub === '/reference/generate') {
+            if (generatingReference) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个参考图生成任务在运行' } })
+            const body = await readJson(req, 32 * 1024)
+            generatingReference = true
+            try {
+              const result = await generateReferenceImage(body.prompt)
+              return sendJson(res, 200, result)
+            } catch (error) {
+              const status = typeof error?.status === 'number' ? error.status : 502
+              return sendJson(res, status, {
+                error: {
+                  code: 'reference-generation-failed',
+                  message: error?.message || '参考图生成失败',
+                  detail: typeof error?.output === 'string' ? error.output.slice(-1200) : undefined,
+                },
+              })
+            } finally {
+              generatingReference = false
+            }
+          }
+
+          if (req.method === 'POST' && sub === '/reference/import') {
+            const body = await readJson(req, 32 * 1024)
+            try {
+              const result = await importReferenceImage(body.path)
+              return sendJson(res, 200, result)
+            } catch (error) {
+              const status = typeof error?.status === 'number' ? error.status : 502
+              return sendJson(res, status, {
+                error: {
+                  code: 'reference-import-failed',
+                  message: error?.message || '参考图导入失败',
+                  detail: typeof error?.output === 'string' ? error.output.slice(-1200) : undefined,
+                },
+              })
+            }
+          }
+
           if (req.method === 'POST' && sub === '/generate') {
             if (generating) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个生成任务在运行' } })
             const body = await readJson(req, 64 * 1024)

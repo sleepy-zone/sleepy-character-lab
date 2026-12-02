@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Character Lab",
-    "description": "SleepyZone Character Lab: generate character cards and build reusable local hair, outfit, and pose libraries from reference images.",
+    "description": "SleepyZone Character Lab: manage characters, create or import references, autofill profiles, generate character cards, and build hair, outfit, and pose asset libraries.",
     "detail": "docs/DETAIL.md"
   },
   "panel": "Character Lab"

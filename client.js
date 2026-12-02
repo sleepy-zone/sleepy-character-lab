@@ -9,7 +9,6 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
-    const MAX_CARDS = 12
     let prompts
 
     const COPY = {
@@ -745,6 +744,196 @@ window.__ModuleLoader__.load({
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
+      .scl-list-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .scl-list-toolbar .scl-hint { margin: 0; }
+      .scl-list-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .scl-char-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 12px;
+      }
+      .scl-char-card {
+        overflow: hidden;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-lg, 12px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+      }
+      .scl-char-cover {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        padding: 0;
+        border: 0;
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .scl-char-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+      .scl-char-initial { font-size: 42px; color: var(--dsw-alias-label-tertiary, #807d72); opacity: .5; }
+      .scl-char-body {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .scl-char-main {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .scl-char-main strong {
+        display: block;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .scl-char-main span {
+        display: block;
+        margin-top: 4px;
+        overflow: hidden;
+        font-size: 10px;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .scl-char-delete {
+        flex: none;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--dsw-alias-state-error-primary, #b23b2b);
+        font: inherit;
+        font-size: 9px;
+        cursor: pointer;
+      }
+      .scl-editor-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-bottom: 6px;
+      }
+      .scl-editor-title {
+        margin: 10px 0 0;
+        font-size: clamp(24px, 3vw, 34px);
+        letter-spacing: -.03em;
+      }
+      .scl-editor-meta { margin: 5px 0 0; font-size: 11px; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-editor-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+      .scl-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .scl-back:hover { color: var(--dsw-alias-label-primary, #26251e); }
+      .scl-steps {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 14px;
+      }
+      .scl-step {
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font: inherit;
+        font-size: 10.5px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .scl-step.active {
+        border-color: var(--dsw-alias-button-primary-fill, #26251e);
+        background: var(--dsw-alias-button-primary-fill, #26251e);
+        color: var(--dsw-alias-label-on-color, #fff);
+      }
+      .scl-step:disabled { opacity: .45; cursor: not-allowed; }
+      .scl-step-line { flex: 1; height: 1px; background: var(--dsw-alias-border-l1, #e6e5e0); }
+      .scl-mode-tabs {
+        display: flex;
+        gap: 3px;
+        margin: 10px 0;
+        padding: 3px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-mode-tab {
+        flex: 1;
+        height: 26px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: transparent;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font: inherit;
+        font-size: 10.5px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .scl-mode-tab.active {
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-label-primary, #26251e);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .07);
+      }
+      .scl-mode-tab:disabled { opacity: .45; cursor: not-allowed; }
+      .scl-ref-mini { display: flex; align-items: center; gap: 10px; }
+      .scl-ref-mini .scl-image-trigger { flex: none; width: auto; }
+      .scl-ref-mini img {
+        display: block;
+        width: 76px;
+        height: 100px;
+        object-fit: cover;
+        object-position: 50% 10%;
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-ref-placeholder {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 76px;
+        height: 100px;
+        padding: 8px;
+        border: 1px dashed var(--dsw-alias-border-l2, #d8d4c4);
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        color: var(--dsw-alias-label-tertiary, #807d72);
+        font-size: 9px;
+        line-height: 1.4;
+        text-align: center;
+      }
+      .scl-ref-mini strong { display: block; font-size: 11px; }
+      .scl-ref-mini span { display: block; margin-top: 3px; font-size: 10px; color: var(--dsw-alias-label-tertiary, #807d72); }
       @media (max-width: 820px) {
         .scl-detail { grid-template-columns: 1fr; }
         .scl-detail-media { max-height: 40vh; }
@@ -821,26 +1010,59 @@ window.__ModuleLoader__.load({
       if (!response.ok && response.status !== 404) throw new Error('图片删除失败（HTTP ' + response.status + '）')
     }
 
-    function normalizeStore(value) {
-      const profile = { ...prompts.blankProfile() }
-      const source = value?.draft?.profile
-      if (source && typeof source === 'object') {
-        for (const key of Object.keys(profile)) {
-          if (typeof source[key] === 'string') profile[key] = source[key]
-        }
-      }
-      const cards = Array.isArray(value?.cards)
-        ? value.cards.filter((card) => card && typeof card.imageId === 'string')
-        : []
+    function blankCharacter() {
       return {
-        schemaVersion: 2,
-        draft: {
-          profile,
-          notes: typeof value?.draft?.notes === 'string' ? value.draft.notes : '',
-          referenceImageId: typeof value?.draft?.referenceImageId === 'string' ? value.draft.referenceImageId : null,
-        },
-        cards,
+        schemaVersion: 3,
+        id: uid('char'),
+        profile: prompts.blankProfile(),
+        notes: '',
+        referenceImageId: null,
+        referenceSource: null,
+        referencePrompt: '',
+        card: null,
+        createdAt: now(),
+        updatedAt: now(),
       }
+    }
+
+    function normalizeCard(raw) {
+      if (!raw || typeof raw !== 'object' || typeof raw.imageId !== 'string') return null
+      return {
+        imageId: raw.imageId,
+        prompt: typeof raw.prompt === 'string' ? raw.prompt : '',
+        width: Number.isFinite(raw.width) ? raw.width : 0,
+        height: Number.isFinite(raw.height) ? raw.height : 0,
+        createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : now(),
+      }
+    }
+
+    function normalizeStore(value) {
+      const characters = Array.isArray(value?.characters)
+        ? value.characters.map((raw) => {
+            const profile = { ...prompts.blankProfile() }
+            if (raw?.profile && typeof raw.profile === 'object') {
+              for (const key of Object.keys(profile)) {
+                if (typeof raw.profile[key] === 'string') profile[key] = raw.profile[key]
+              }
+            }
+            const referenceImageId = typeof raw?.referenceImageId === 'string' ? raw.referenceImageId : null
+            return {
+              schemaVersion: 3,
+              id: typeof raw?.id === 'string' ? raw.id : uid('char'),
+              profile,
+              notes: typeof raw?.notes === 'string' ? raw.notes : '',
+              referenceImageId,
+              referenceSource: ['upload', 'generated', 'path'].includes(raw?.referenceSource)
+                ? raw.referenceSource
+                : (referenceImageId ? 'upload' : null),
+              referencePrompt: typeof raw?.referencePrompt === 'string' ? raw.referencePrompt : '',
+              card: normalizeCard(raw?.card),
+              createdAt: typeof raw?.createdAt === 'string' ? raw.createdAt : now(),
+              updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : now(),
+            }
+          }).filter(Boolean)
+        : []
+      return { schemaVersion: 3, characters }
     }
 
     async function fetchClipboardPng(src) {
@@ -1405,6 +1627,7 @@ window.__ModuleLoader__.load({
         h('input', {
           ref: fileInput,
           type: 'file',
+          className: 'scl-asset-file',
           accept: 'image/png,image/jpeg,image/webp',
           style: { display: 'none' },
           onChange: (e) => {
@@ -1774,19 +1997,59 @@ window.__ModuleLoader__.load({
       return h(PanelBoundary, null, h(LabPage))
     }
 
+    function CharacterListItem({ character, onOpen, onDelete }) {
+      const name = character.profile?.name || '未命名角色'
+      const imageId = character.card?.imageId || character.referenceImageId
+      const meta = [character.profile?.age, character.profile?.region, character.profile?.occupation]
+        .filter(Boolean)
+        .join(' · ')
+      return h('article', { className: 'scl-char-card' },
+        h('button', {
+          type: 'button',
+          className: 'scl-char-cover',
+          onClick: onOpen,
+          title: '打开角色',
+        },
+          imageId
+            ? h('img', {
+                src: imageUrl(imageId),
+                alt: name + (character.card ? '角色卡' : '参考图'),
+                loading: 'lazy',
+              })
+            : h('span', { className: 'scl-char-initial' }, name.slice(0, 1)),
+        ),
+        h('div', { className: 'scl-char-body' },
+          h('button', { type: 'button', className: 'scl-char-main', onClick: onOpen },
+            h('strong', null, name),
+            h('span', null, character.card ? (meta || '已生成角色卡') : '草稿 · 未生成角色卡'),
+          ),
+          h('button', { type: 'button', className: 'scl-char-delete', onClick: onDelete }, '删除'),
+        ),
+      )
+    }
+
     function LabPage() {
       const [store, setStore] = useState(null)
       const [loaded, setLoaded] = useState(false)
       const [loadError, setLoadError] = useState('')
-      const [activeCardId, setActiveCardId] = useState(null)
+      const [view, setView] = useState('list')
+      const [selectedId, setSelectedId] = useState(null)
+      const [step, setStep] = useState(1)
+      const [charQuery, setCharQuery] = useState('')
+      const [tab, setTab] = useState('card')
+      const [assetCount, setAssetCount] = useState(0)
       const [previewImage, setPreviewImage] = useState(null)
       const [toast, setToast] = useState('')
       const [saveState, setSaveState] = useState('saved')
       const [uploading, setUploading] = useState(false)
       const [generating, setGenerating] = useState(false)
-      const [tab, setTab] = useState('card')
-      const [assetCount, setAssetCount] = useState(0)
+      const [generatingReference, setGeneratingReference] = useState(false)
+      const [completing, setCompleting] = useState(false)
+      const [importing, setImporting] = useState(false)
       const [dragging, setDragging] = useState(false)
+      const [refMode, setRefMode] = useState('upload')
+      const [refPrompt, setRefPrompt] = useState('')
+      const [pathInput, setPathInput] = useState('')
       const toastTimer = useRef(null)
       const fileInput = useRef(null)
 
@@ -1808,7 +2071,6 @@ window.__ModuleLoader__.load({
             prompts = promptModule
             const next = normalizeStore(data)
             setStore(next)
-            setActiveCardId(next.cards[0]?.id || null)
             setLoaded(true)
           } catch (e) {
             if (alive) {
@@ -1835,6 +2097,10 @@ window.__ModuleLoader__.load({
         return () => clearTimeout(timer)
       }, [store, loaded])
 
+      useEffect(() => {
+        if (tab !== 'card') setPreviewImage(null)
+      }, [tab])
+
       if (!loaded) {
         return h('div', { className: 'scl-root' }, h('style', null, CSS), h('div', { className: 'scl-shell' },
           h('div', { className: 'scl-empty' }, h('div', null, h('h2', null, '正在读取本地库'), h('p', null, '~/Documents/character-lab'))),
@@ -1847,33 +2113,138 @@ window.__ModuleLoader__.load({
         ))
       }
 
-      const draft = store.draft
-      const profile = draft.profile
-      const referenceId = draft.referenceImageId
-      const cards = store.cards
-      const activeCard = cards.find((card) => card.id === activeCardId) || cards[0] || null
-      const busy = generating || uploading
-      const activeName = activeCard?.profile?.name || '未命名'
+      const characters = store
+        ? [...store.characters].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+        : []
+      const charQueryText = charQuery.trim().toLowerCase()
+      const filteredCharacters = charQueryText
+        ? characters.filter((character) => [
+            character.profile?.name,
+            character.profile?.region,
+            character.profile?.occupation,
+            character.profile?.hobbies,
+            character.profile?.personality,
+          ].join(' ').toLowerCase().includes(charQueryText))
+        : characters
+      const selected = characters.find((character) => character.id === selectedId) || null
+      const referenceId = selected?.referenceImageId || null
+      const referenceUrl = referenceId ? imageUrl(referenceId) : ''
+      const card = selected?.card || null
+      const cardUrl = card ? imageUrl(card.imageId) : ''
+      const characterName = selected?.profile?.name || '未命名角色'
+      const busy = generating || uploading || generatingReference || completing || importing
+      const isEditor = tab === 'card' && view === 'editor' && Boolean(selected)
+      const referenceSourceLabel = selected?.referenceSource === 'generated'
+        ? 'Codex 生成'
+        : selected?.referenceSource === 'path'
+          ? '本地路径'
+          : selected?.referenceSource === 'upload'
+            ? '本地上传'
+            : '未设置'
 
-      const setProfile = (key, value) => {
+      const updateCharacter = (id, patch) => {
         setStore((prev) => ({
           ...prev,
-          draft: { ...prev.draft, profile: { ...prev.draft.profile, [key]: value } },
+          characters: prev.characters.map((character) => (
+            character.id === id ? { ...character, ...patch, updatedAt: now() } : character
+          )),
         }))
       }
 
+      const updateSelected = (patch) => {
+        if (selected) updateCharacter(selected.id, patch)
+      }
+
+      const setProfile = (key, value) => {
+        if (!selected) return
+        updateSelected({ profile: { ...selected.profile, [key]: value } })
+      }
+
       const setNotes = (notes) => {
-        setStore((prev) => ({ ...prev, draft: { ...prev.draft, notes } }))
+        updateSelected({ notes })
+      }
+
+      const createCharacter = () => {
+        const character = blankCharacter()
+        setStore((prev) => ({ ...prev, characters: [character, ...prev.characters] }))
+        setSelectedId(character.id)
+        setView('editor')
+        setStep(1)
+        setRefMode('upload')
+        setRefPrompt('')
+        setPathInput('')
+        setPreviewImage(null)
+      }
+
+      const openCharacter = (character) => {
+        setSelectedId(character.id)
+        setView('editor')
+        setStep(character.referenceImageId || character.card ? 2 : 1)
+        setRefMode(character.referenceSource === 'generated' ? 'generate' : character.referenceSource === 'path' ? 'path' : 'upload')
+        setRefPrompt(character.referencePrompt || '')
+        setPathInput('')
+      }
+
+      const backToList = () => {
+        setView('list')
+        setSelectedId(null)
+        setPreviewImage(null)
+      }
+
+      const discardImage = async (imageId) => {
+        if (!imageId) return
+        try { await deleteLibraryImage(imageId) } catch (e) {}
+      }
+
+      const deleteCharacter = async (character) => {
+        if (!character) return
+        if (!window.confirm('删除「' + (character.profile?.name || '未命名角色') + '」？')) return
+        const ids = new Set()
+        if (character.referenceImageId) ids.add(character.referenceImageId)
+        if (character.card?.imageId) ids.add(character.card.imageId)
+        const usedElsewhere = new Set()
+        for (const other of store.characters) {
+          if (other.id === character.id) continue
+          if (other.referenceImageId) usedElsewhere.add(other.referenceImageId)
+          if (other.card?.imageId) usedElsewhere.add(other.card.imageId)
+        }
+        setStore((prev) => ({ ...prev, characters: prev.characters.filter((item) => item.id !== character.id) }))
+        if (selectedId === character.id) {
+          setSelectedId(null)
+          setView('list')
+          setStep(1)
+        }
+        for (const id of ids) {
+          if (!usedElsewhere.has(id)) await discardImage(id)
+        }
+        notify('角色已删除')
+      }
+
+      const setReference = (imageId, source, prompt) => {
+        if (!selected) return
+        const previous = selected.referenceImageId
+        updateSelected({
+          referenceImageId: imageId,
+          referenceSource: imageId ? source : null,
+          referencePrompt: imageId ? (prompt || '') : '',
+        })
+        if (previous && previous !== imageId) {
+          const usedElsewhere = store.characters.some((other) => (
+            other.id !== selected.id
+            && (other.referenceImageId === previous || other.card?.imageId === previous)
+          ))
+          if (!usedElsewhere && previous !== selected.card?.imageId) discardImage(previous)
+        }
       }
 
       const acceptFile = async (file) => {
-        if (!file || busy) return
+        if (!file || !selected || busy) return
         const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
         if (!looksLikeImage) {
           notify('请选择 PNG、JPG 或 WebP 图片')
           return
         }
-        if (file.size > MAX_REFERENCE_BYTES) {
+        if (file.size > 20 * 1024 * 1024) {
           notify('参考图不能超过 20 MB')
           return
         }
@@ -1881,40 +2252,111 @@ window.__ModuleLoader__.load({
         try {
           const imageId = uid('img')
           await putLibraryImage(imageId, file)
-          const previous = referenceId
-          setStore((prev) => ({
-            ...prev,
-            draft: { ...prev.draft, referenceImageId: imageId },
-          }))
-          if (previous && previous !== imageId) deleteLibraryImage(previous).catch(() => {})
+          setReference(imageId, 'upload', '')
           notify('参考图已上传')
-        } catch (e) {
-          notify('参考图上传失败：' + (e.message || '未知错误'), 5000)
+        } catch (error) {
+          notify('参考图上传失败：' + (error.message || '未知错误'), 5000)
         } finally {
           setUploading(false)
         }
       }
 
-      const removeReference = async () => {
-        if (!referenceId || busy) return
-        const previous = referenceId
-        setStore((prev) => ({ ...prev, draft: { ...prev.draft, referenceImageId: null } }))
-        try { await deleteLibraryImage(previous) } catch (e) {}
+      const generateReference = async () => {
+        if (!selected || busy) return
+        const prompt = refPrompt.trim()
+        if (!prompt) {
+          notify('先写一段角色提示词')
+          return
+        }
+        setGeneratingReference(true)
+        notify('Codex 正在生成参考图…', 9000)
+        try {
+          const response = await fetch(API + '/reference/generate', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ prompt }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '参考图生成失败'))
+          const payload = await response.json()
+          setReference(payload.imageId, 'generated', prompt)
+          notify('参考图已生成，可以下一步')
+        } catch (error) {
+          notify('参考图生成失败：' + (error.message || '未知错误'), 6000)
+        } finally {
+          setGeneratingReference(false)
+        }
+      }
+
+      const importReference = async () => {
+        if (!selected || busy) return
+        const value = pathInput.trim()
+        if (!value) {
+          notify('先填写图片路径')
+          return
+        }
+        setImporting(true)
+        try {
+          const response = await fetch(API + '/reference/import', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ path: value }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '参考图导入失败'))
+          const payload = await response.json()
+          setReference(payload.imageId, 'path', '')
+          setPathInput('')
+          notify('参考图已导入' + (payload.name ? '：' + payload.name : ''))
+        } catch (error) {
+          notify('参考图导入失败：' + (error.message || '未知错误'), 6000)
+        } finally {
+          setImporting(false)
+        }
+      }
+
+      const removeReference = () => {
+        if (!selected || busy) return
+        setReference(null, null, '')
+        setStep(1)
         notify('参考图已移除')
       }
 
-      const generate = async () => {
-        if (!referenceId) {
-          notify('请先上传参考图')
+      const completeProfile = async () => {
+        if (!selected || busy) return
+        setCompleting(true)
+        try {
+          const response = await fetch(API + '/profile/complete', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ profile: selected.profile }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '基本信息补全失败'))
+          const payload = await response.json()
+          updateSelected({ profile: payload.profile })
+          const labels = (payload.filled || [])
+            .map((key) => prompts.PROFILE_FIELDS.find((field) => field.key === key)?.label || key)
+          notify(labels.length ? '已补全：' + labels.join('、') : '没有需要补全的字段', 4200)
+        } catch (error) {
+          notify('补全失败：' + (error.message || '未知错误'), 6000)
+        } finally {
+          setCompleting(false)
+        }
+      }
+
+      const generateCard = async () => {
+        if (!selected || busy) return
+        if (!selected.referenceImageId) {
+          notify('先设置参考图')
           return
         }
-        if (busy) return
-        const ageMatch = /(\d+)/.exec(profile.age || '')
+        const ageMatch = /(\d+)/.exec(selected.profile.age || '')
         if (ageMatch && Number(ageMatch[1]) < 18) {
           notify('仅支持生成成年角色')
           return
         }
-        const prompt = prompts.buildCardPrompt(profile, draft.notes)
+        const prompt = prompts.buildCardPrompt(selected.profile, selected.notes)
         setGenerating(true)
         notify('Codex 正在生成角色卡…', 8000)
         try {
@@ -1922,7 +2364,7 @@ window.__ModuleLoader__.load({
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json', accept: 'image/png, image/jpeg, image/webp, application/json' },
-            body: JSON.stringify({ prompt, referenceImageId: referenceId }),
+            body: JSON.stringify({ prompt, referenceImageId: selected.referenceImageId }),
           })
           if (!response.ok) {
             let message = '生成失败（HTTP ' + response.status + '）'
@@ -1947,43 +2389,33 @@ window.__ModuleLoader__.load({
           } catch (e) {}
           const imageId = uid('img')
           await putLibraryImage(imageId, blob)
-          const card = {
-            id: uid('card'),
-            imageId,
-            prompt,
-            profile: { ...profile },
-            referenceImageId: referenceId,
-            width,
-            height,
-            createdAt: now(),
+          const oldCard = selected.card
+          updateSelected({
+            card: { imageId, prompt, width, height, createdAt: now() },
+          })
+          if (oldCard && oldCard.imageId !== imageId) {
+            const usedElsewhere = store.characters.some((other) => (
+              other.id !== selected.id
+              && (other.referenceImageId === oldCard.imageId || other.card?.imageId === oldCard.imageId)
+            ))
+            if (!usedElsewhere && oldCard.imageId !== selected.referenceImageId) discardImage(oldCard.imageId)
           }
-          const nextCards = [card, ...cards]
-          const kept = nextCards.slice(0, MAX_CARDS)
-          const dropped = nextCards.slice(MAX_CARDS)
-          setStore((prev) => ({ ...prev, cards: kept }))
-          setActiveCardId(card.id)
-          for (const old of dropped) deleteLibraryImage(old.imageId).catch(() => {})
           notify('角色卡已生成', 4200)
-        } catch (e) {
-          notify('生成失败：' + (e.message || '未知错误'), 6000)
+        } catch (error) {
+          notify('生成失败：' + (error.message || '未知错误'), 6000)
         } finally {
           setGenerating(false)
         }
       }
 
-      const deleteCard = async (card) => {
-        if (generating) return
-        if (!window.confirm('删除这张角色卡？')) return
-        setStore((prev) => ({ ...prev, cards: prev.cards.filter((item) => item.id !== card.id) }))
-        if (activeCardId === card.id) setActiveCardId(null)
-        try { await deleteLibraryImage(card.imageId) } catch (e) {}
-        notify('角色卡已删除')
+      const copyCard = () => {
+        if (cardUrl) copyImage(cardUrl, notify)
       }
 
       const downloadCard = () => {
-        if (!activeCard) return
-        const safeName = (activeCard.profile?.name || 'character-card').replace(/[\\/:*?"<>|\s]+/g, '-')
-        downloadImage(imageUrl(activeCard.imageId), safeName + '-character-card.png')
+        if (!card) return
+        const safeName = (selected?.profile?.name || 'character-card').replace(/[\\/:*?"<>|\s]+/g, '-')
+        downloadImage(cardUrl, safeName + '-character-card.png')
       }
 
       const dropZone = h('button', {
@@ -1999,9 +2431,319 @@ window.__ModuleLoader__.load({
           acceptFile(e.dataTransfer?.files?.[0])
         },
       },
-        h('strong', null, uploading ? '参考图上传中…' : '上传参考图'),
+        h('strong', null, uploading ? '参考图上传中…' : referenceId ? '上传新参考图' : '上传参考图'),
         h('span', null, '拖入图片，或点击选择'),
         h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
+      )
+
+      const renderList = () => h('div', null,
+        h('div', { className: 'scl-list-toolbar' },
+          h('div', { className: 'scl-list-info' },
+            h('span', { className: 'scl-brand' }, filteredCharacters.length + ' / ' + characters.length + ' 个角色'),
+            h('input', {
+              className: 'scl-search',
+              value: charQuery,
+              placeholder: '搜索姓名、地区、职业',
+              spellCheck: false,
+              onChange: (e) => setCharQuery(e.target.value),
+            }),
+          ),
+          h(Btn, { onClick: createCharacter }, '新建角色'),
+        ),
+        characters.length
+          ? filteredCharacters.length
+            ? h('div', { className: 'scl-char-grid' },
+                ...filteredCharacters.map((character) => h(CharacterListItem, {
+                  key: character.id,
+                  character,
+                  onOpen: () => openCharacter(character),
+                  onDelete: () => deleteCharacter(character),
+                })),
+              )
+            : h('div', { className: 'scl-empty' },
+                h('div', null,
+                  h('h2', null, '没有匹配的角色'),
+                  h('p', null, '换个姓名、地区或职业试试。'),
+                ),
+                h('div', { className: 'scl-actions' },
+                  h(Btn, { onClick: () => setCharQuery('') }, '清除搜索'),
+                ),
+              )
+          : h('div', { className: 'scl-empty' },
+              h('div', null,
+                h('h2', null, '还没有角色'),
+                h('p', null, '新建角色，上传 / 生成一张参考图，再生成角色卡。'),
+              ),
+              h('div', { className: 'scl-actions' },
+                h(Btn, { onClick: createCharacter }, '新建角色'),
+              ),
+            ),
+      )
+
+      const renderReferenceStep = () => h('div', { className: 'scl-workbench' },
+        h('div', { className: 'scl-col' },
+          h('section', { className: 'scl-panel' },
+            h('div', { className: 'scl-panel-head' },
+              h('div', null,
+                h('h2', null, '参考图'),
+                h('p', null, '作为角色身份依据：上传、Codex 生成，或从本地路径导入。'),
+              ),
+              h('span', { className: 'scl-badge required' }, '必填'),
+            ),
+            referenceId
+              ? h('div', { className: 'scl-ref' },
+                  h(ImageTrigger, {
+                    src: referenceUrl,
+                    alt: '角色参考图',
+                    onPreview: setPreviewImage,
+                  }),
+                  h('div', { className: 'scl-ref-bar' },
+                    h(Btn, { onClick: () => setStep(2), disabled: busy }, '下一步：基本信息'),
+                    h(Btn, { onClick: removeReference, disabled: busy }, '移除'),
+                  ),
+                )
+              : null,
+            h('div', { className: 'scl-mode-tabs' },
+              h('button', {
+                type: 'button',
+                className: 'scl-mode-tab' + (refMode === 'upload' ? ' active' : ''),
+                disabled: busy,
+                onClick: () => setRefMode('upload'),
+              }, '上传'),
+              h('button', {
+                type: 'button',
+                className: 'scl-mode-tab' + (refMode === 'generate' ? ' active' : ''),
+                disabled: busy,
+                onClick: () => setRefMode('generate'),
+              }, 'Codex 生成'),
+              h('button', {
+                type: 'button',
+                className: 'scl-mode-tab' + (refMode === 'path' ? ' active' : ''),
+                disabled: busy,
+                onClick: () => setRefMode('path'),
+              }, '本地路径'),
+            ),
+            refMode === 'upload'
+              ? dropZone
+              : refMode === 'generate'
+                ? h('div', null,
+                    h('label', { className: 'scl-field' },
+                      h('span', null, '角色提示词'),
+                      h('textarea', {
+                        value: refPrompt,
+                        placeholder: '例如：日本女性，27 岁，短发，摄影师，米色背景，全身正面参考图。',
+                        spellCheck: false,
+                        disabled: busy,
+                        onChange: (e) => setRefPrompt(e.target.value),
+                      }),
+                    ),
+                    h('button', {
+                      type: 'button',
+                      className: 'scl-generate',
+                      disabled: busy || !refPrompt.trim(),
+                      onClick: generateReference,
+                    }, generatingReference ? '生成中…' : '生成参考图'),
+                    h('p', { className: 'scl-hint' }, 'Codex 会生成一张干净的身份参考图；通常 30–90 秒。'),
+                  )
+                : h('div', null,
+                    h('div', { className: 'scl-url-row' },
+                      h('input', {
+                        className: 'scl-url-input',
+                        value: pathInput,
+                        placeholder: '/Users/you/Pictures/ref.png 或 ~/Pictures/ref.png',
+                        spellCheck: false,
+                        disabled: busy,
+                        onChange: (e) => setPathInput(e.target.value),
+                        onKeyDown: (e) => { if (e.key === 'Enter') importReference() },
+                      }),
+                      h(Btn, { onClick: importReference, disabled: busy || !pathInput.trim() }, importing ? '导入中…' : '导入'),
+                    ),
+                    h('p', { className: 'scl-hint' }, '路径由本机 Host 读取，图片会复制进本地库。'),
+                  ),
+            h('input', {
+              ref: fileInput,
+              type: 'file',
+              className: 'scl-card-file',
+              accept: 'image/png,image/jpeg,image/webp',
+              style: { display: 'none' },
+              onChange: (e) => {
+                acceptFile(e.target.files?.[0])
+                e.target.value = ''
+              },
+            }),
+            h('p', { className: 'scl-hint' }, '仅支持成年角色；请使用你有权使用的参考图。'),
+          ),
+        ),
+        h('div', { className: 'scl-col' },
+          h('section', { className: 'scl-panel' },
+            h('div', { className: 'scl-panel-head' },
+              h('div', null,
+                h('h2', null, card ? '当前角色卡' : '参考图要求'),
+                h('p', null, card ? '换参考图后可以重新生成。' : '干净、单人、正面，后续角色卡会更稳定。'),
+              ),
+            ),
+            card
+              ? h('div', { className: 'scl-preview' },
+                  h(ImageTrigger, { src: cardUrl, alt: '当前角色卡', onPreview: setPreviewImage }),
+                )
+              : h('div', { className: 'scl-preview' },
+                  h('div', { className: 'scl-preview-empty' },
+                    h('b', null, 'REFERENCE'),
+                    h('p', null, '上传一张人物照片、生成一张参考图，或从本地路径导入。'),
+                    h('p', null, '参考图只作为身份依据；卡面版式由插件固定。'),
+                  ),
+                ),
+          ),
+        ),
+      )
+
+      const renderInfoStep = () => h('div', { className: 'scl-workbench' },
+        h('div', { className: 'scl-col' },
+          h('section', { className: 'scl-panel' },
+            h('div', { className: 'scl-panel-head' },
+              h('div', null,
+                h('h2', null, '参考图'),
+                h('p', null, referenceId ? referenceSourceLabel + '；换参考图会影响下一次生成。' : '还没有参考图；设置后可以重新生成。'),
+              ),
+              h('div', { className: 'scl-actions' },
+                h(Btn, { onClick: () => setStep(1), disabled: busy }, referenceId ? '更换' : '设置'),
+              ),
+            ),
+            referenceId
+              ? h('div', { className: 'scl-ref-mini' },
+                  h(ImageTrigger, { src: referenceUrl, alt: '角色参考图', onPreview: setPreviewImage }),
+                  h('div', null,
+                    h('strong', null, '已设置'),
+                    h('span', null, referenceSourceLabel),
+                  ),
+                )
+              : h('div', { className: 'scl-ref-mini' },
+                  h('div', { className: 'scl-ref-placeholder' }, '未设置参考图'),
+                  h('div', null,
+                    h('strong', null, '当前角色卡仍可查看'),
+                    h('span', null, '设置参考图后才能重新生成'),
+                  ),
+                ),
+          ),
+          h('section', { className: 'scl-panel' },
+            h('div', { className: 'scl-panel-head' },
+              h('div', null,
+                h('h2', null, '基本信息'),
+                h('p', null, '可以点 Codex 补全空字段；姓名会按地区生成。'),
+              ),
+              h('div', { className: 'scl-actions' },
+                h(Btn, {
+                  onClick: completeProfile,
+                  disabled: busy || !selected,
+                }, completing ? '补全中…' : 'Codex 补全'),
+              ),
+            ),
+            h('div', { className: 'scl-fields' },
+              ...prompts.PROFILE_FIELDS.map((field) => h(Field, {
+                key: field.key,
+                field,
+                value: selected?.profile?.[field.key] || '',
+                disabled: generating || completing,
+                onChange: (value) => setProfile(field.key, value),
+              })),
+              h('label', { className: 'scl-field scl-field-wide' },
+                h('span', null, '补充要求'),
+                h('textarea', {
+                  value: selected?.notes || '',
+                  placeholder: '例如：保留参考图的短发；职业感更强；不要戴饰品。',
+                  spellCheck: false,
+                  disabled: generating || completing,
+                  onChange: (e) => setNotes(e.target.value),
+                }),
+              ),
+            ),
+            h('p', { className: 'scl-hint' }, '补全只填空字段，不会覆盖已填内容。'),
+          ),
+        ),
+        h('div', { className: 'scl-col' },
+          h('section', { className: 'scl-panel' },
+            h('div', { className: 'scl-panel-head' },
+              h('div', null,
+                h('h2', null, '角色卡'),
+                h('p', null, card ? characterName + ' · ' + formatTime(card.createdAt) : '生成后可复制或下载。'),
+              ),
+              h('div', { className: 'scl-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'scl-generate scl-generate-inline',
+                  disabled: busy || !referenceId,
+                  onClick: generateCard,
+                }, generating ? '生成中…' : '生成角色卡'),
+                h(IconBtn, {
+                  label: '复制图片',
+                  icon: 'copy',
+                  disabled: !card || generating,
+                  onClick: copyCard,
+                }),
+                h(IconBtn, {
+                  label: '下载图片',
+                  icon: 'download',
+                  disabled: !card || generating,
+                  onClick: downloadCard,
+                }),
+              ),
+            ),
+            h('div', { className: 'scl-preview' },
+              generating
+                ? h('div', { className: 'scl-preview-empty' },
+                    h('b', null, 'GENERATING'),
+                    h('p', null, 'Codex 正在生成角色卡…'),
+                    h('p', null, '通常需要 30–90 秒，请不要关闭页面。'),
+                  )
+                : card
+                  ? h(ImageTrigger, {
+                      src: cardUrl,
+                      alt: characterName + '角色卡',
+                      onPreview: setPreviewImage,
+                    })
+                  : h('div', { className: 'scl-preview-empty' },
+                      h('b', null, 'CHARACTER CARD'),
+                      h('p', null, referenceId ? '点「生成角色卡」开始。' : '先回第一步设置参考图。'),
+                    ),
+            ),
+            h('p', { className: 'scl-hint' },
+              !referenceId
+                ? '当前角色卡可以查看；设置参考图后才能重新生成。'
+                : generating
+                  ? '正在生成，通常需要 30–90 秒。'
+                  : '通常需要 30–90 秒；生成时请保持页面打开。',
+            ),
+          ),
+        ),
+      )
+
+      const renderEditor = () => h('div', null,
+        h('div', { className: 'scl-editor-head' },
+          h('div', null,
+            h('button', { type: 'button', className: 'scl-back', onClick: backToList }, '← 角色列表'),
+            h('h2', { className: 'scl-editor-title' }, characterName),
+            h('p', { className: 'scl-editor-meta' }, card ? '角色卡 · ' + formatTime(card.createdAt) : '草稿 · 尚未生成角色卡'),
+          ),
+          h('div', { className: 'scl-editor-actions' },
+            h(Btn, { onClick: () => deleteCharacter(selected), disabled: busy }, '删除角色'),
+          ),
+        ),
+        h('div', { className: 'scl-steps' },
+          h('button', {
+            type: 'button',
+            className: 'scl-step' + (step === 1 ? ' active' : ''),
+            disabled: busy,
+            onClick: () => setStep(1),
+          }, '01 参考图'),
+          h('span', { className: 'scl-step-line' }),
+          h('button', {
+            type: 'button',
+            className: 'scl-step' + (step === 2 ? ' active' : ''),
+            disabled: busy || (!referenceId && !card),
+            onClick: () => (referenceId || card) ? setStep(2) : notify('先设置参考图'),
+          }, '02 基本信息'),
+        ),
+        step === 1 ? renderReferenceStep() : renderInfoStep(),
       )
 
       return h('div', { className: 'scl-root' },
@@ -2011,17 +2753,19 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scl-brand' }, h('b', null, 'SleepyZone'), ' / Character Lab'),
             h('span', { className: 'scl-brand' },
               tab === 'card'
-                ? (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + cards.length + ' CARDS'
+                ? (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + characters.length + ' CHARACTERS'
                 : assetCount + ' ASSETS',
             ),
           ),
           h('div', { className: 'scl-page-head' },
             h('div', null,
               h('div', { className: 'scl-kicker' }, 'Character Lab'),
-              h('h1', null, tab === 'card' ? '角色卡' : '素材库'),
-              h('p', null, tab === 'card'
-                ? '一张参考图，几条设定，生成可复用的初始角色卡。'
-                : '把一张参考图拆成发型、服装和姿势，生成白底素材图入库。'),
+              h('h1', null, tab === 'assets' ? '素材库' : isEditor ? '角色卡' : '角色'),
+              h('p', null, tab === 'assets'
+                ? '把一张参考图拆成发型、服装和姿势，生成白底素材图入库。'
+                : isEditor
+                  ? '第 ' + step + ' 步 · ' + (step === 1 ? '设置参考图' : '基本信息与生成')
+                  : '整理和管理你的角色卡。'),
             ),
             h('nav', { className: 'scl-tabs', 'aria-label': '实验室页面' },
               h('button', {
@@ -2036,159 +2780,7 @@ window.__ModuleLoader__.load({
               }, '素材库'),
             ),
           ),
-          tab === 'card' && h('div', { className: 'scl-workbench' },
-            h('div', { className: 'scl-col' },
-              h('section', { className: 'scl-panel' },
-                h('div', { className: 'scl-panel-head' },
-                  h('div', null,
-                    h('h2', null, '参考图'),
-                    h('p', null, '生成时以参考图的脸、发型、肤色和体型为准。'),
-                  ),
-                  h('span', { className: 'scl-badge required' }, '必填'),
-                ),
-                referenceId
-                  ? h('div', { className: 'scl-ref' },
-                      h(ImageTrigger, {
-                        src: imageUrl(referenceId),
-                        alt: '参考图',
-                        onPreview: setPreviewImage,
-                      }),
-                      h('div', { className: 'scl-ref-bar' },
-                        h(Btn, { onClick: () => fileInput.current?.click(), disabled: busy }, uploading ? '上传中…' : '更换'),
-                        h(Btn, { onClick: removeReference, disabled: busy }, '移除'),
-                      ),
-                    )
-                  : dropZone,
-                h('input', {
-                  ref: fileInput,
-                  type: 'file',
-                  accept: 'image/png,image/jpeg,image/webp',
-                  style: { display: 'none' },
-                  onChange: (e) => {
-                    acceptFile(e.target.files?.[0])
-                    e.target.value = ''
-                  },
-                }),
-                h('p', { className: 'scl-hint' }, '仅支持成年角色；请使用你有权使用的参考图。卡内会统一换成素色运动内衣，背景、姿势和服装不会被复制。'),
-              ),
-              h('section', { className: 'scl-panel' },
-                h('div', { className: 'scl-panel-head' },
-                  h('div', null,
-                    h('h2', null, '基本信息'),
-                    h('p', null, '都可以不填；生成时以参考图为准。'),
-                  ),
-                  h('span', { className: 'scl-badge' }, '选填'),
-                ),
-                h('div', { className: 'scl-fields' },
-                  ...prompts.PROFILE_FIELDS.map((field) => h(Field, {
-                    key: field.key,
-                    field,
-                    value: profile[field.key] || '',
-                    disabled: generating,
-                    onChange: (value) => setProfile(field.key, value),
-                  })),
-                  h('label', { className: 'scl-field scl-field-wide' },
-                    h('span', null, '补充要求'),
-                    h('textarea', {
-                      value: draft.notes,
-                      placeholder: '例如：保留参考图的短发；职业感更强；不要戴饰品。',
-                      spellCheck: false,
-                      disabled: generating,
-                      onChange: (e) => setNotes(e.target.value),
-                    }),
-                  ),
-                ),
-              ),
-            ),
-            h('div', { className: 'scl-col' },
-              h('section', { className: 'scl-panel' },
-                h('div', { className: 'scl-panel-head' },
-                  h('div', null,
-                    h('h2', null, '角色卡'),
-                    h('p', null, activeCard ? activeName + ' · ' + formatTime(activeCard.createdAt) : '生成后可复制或下载。'),
-                  ),
-                  h('div', { className: 'scl-actions' },
-                    h('button', {
-                      type: 'button',
-                      className: 'scl-generate scl-generate-inline',
-                      disabled: generating || uploading || !referenceId,
-                      onClick: generate,
-                    }, generating ? '生成中…' : '生成角色卡'),
-                    h(IconBtn, {
-                      label: '复制图片',
-                      icon: 'copy',
-                      disabled: !activeCard || generating,
-                      onClick: () => activeCard && copyImage(imageUrl(activeCard.imageId), notify),
-                    }),
-                    h(IconBtn, {
-                      label: '下载图片',
-                      icon: 'download',
-                      disabled: !activeCard || generating,
-                      onClick: downloadCard,
-                    }),
-                  ),
-                ),
-                h('div', { className: 'scl-preview' },
-                  generating
-                    ? h('div', { className: 'scl-preview-empty' },
-                        h('b', null, 'GENERATING'),
-                        h('p', null, 'Codex 正在生成角色卡…'),
-                        h('p', null, '通常需要 30–90 秒，请不要关闭页面。'),
-                      )
-                    : activeCard
-                      ? h(ImageTrigger, {
-                          src: imageUrl(activeCard.imageId),
-                          alt: activeName + '角色卡',
-                          onPreview: setPreviewImage,
-                        })
-                      : h('div', { className: 'scl-preview-empty' },
-                          h('b', null, 'CHARACTER CARD'),
-                          h('p', null, referenceId ? '点「生成角色卡」开始。' : '先上传一张参考图。'),
-                        ),
-                ),
-                h('p', { className: 'scl-hint' },
-                  !referenceId
-                    ? '生成前需要一张参考图。'
-                    : generating
-                      ? '正在生成，通常需要 30–90 秒。'
-                      : '通常需要 30–90 秒；生成时请保持页面打开。',
-                ),
-              ),
-              cards.length
-                ? h('section', { className: 'scl-history' },
-                    h('div', { className: 'scl-history-head' },
-                      h('h2', null, '最近生成'),
-                      h('span', null, cards.length + ' 张'),
-                    ),
-                    h('div', { className: 'scl-history-grid' },
-                      ...cards.map((card) => h('div', {
-                        key: card.id,
-                        className: 'scl-history-item' + (activeCard?.id === card.id ? ' active' : ''),
-                      },
-                        h('button', {
-                          type: 'button',
-                          className: 'scl-history-thumb',
-                          title: '查看这张角色卡',
-                          onClick: () => setActiveCardId(card.id),
-                        }, h('img', {
-                          src: imageUrl(card.imageId),
-                          alt: (card.profile?.name || '未命名') + '角色卡',
-                        })),
-                        h('div', { className: 'scl-history-meta' },
-                          h('span', null, card.profile?.name || '未命名'),
-                          h('button', {
-                            type: 'button',
-                            className: 'scl-history-delete',
-                            disabled: generating,
-                            onClick: () => deleteCard(card),
-                          }, '删除'),
-                        ),
-                      )),
-                    ),
-                  )
-                : null,
-            ),
-          ),
+          tab === 'card' && (isEditor ? renderEditor() : renderList()),
           h('div', { className: 'scl-assets-page', style: { display: tab === 'assets' ? 'block' : 'none' } },
             h(AssetBoundary, null, h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets' })),
           ),

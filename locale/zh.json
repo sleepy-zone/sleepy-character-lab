@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "角色实验室",
-    "description": "SleepyZone Character Lab：生成初始角色卡，也可从参考图拆出发型、服装和姿势，建立可复用的本地素材库。",
+    "description": "SleepyZone Character Lab：管理角色，上传或生成参考图，补全基本信息并生成角色卡；也能把参考图拆成发型、服装和姿势素材库。",
     "detail": "docs/DETAIL.md"
   },
   "panel": "角色实验室"

@@ -2,23 +2,43 @@
 
 SleepyZone Character Lab 在 DeepSeek Harness 里做两件事：
 
-1. **角色卡**：一张参考图 + 可选的基本信息 → 一张可复用的初始角色卡。
-2. **素材库**：一张参考图 → 拆出发型、服装、姿势三类素材，各生成一张白底素材图并入库。
+1. **角色卡**：管理角色列表；新建角色时支持上传参考图、用 Codex 生成参考图，或直接输入本地图片路径；补全基本信息，再生成角色卡。
+2. **素材库**：从参考图拆出发型、服装、姿势三类素材，生成白底素材图并入库。
 
 两个页面共用侧边栏入口，顶部标签切换。
 
 ## 角色卡
 
-```text
-上传参考图（必填）
-→ 填写基本信息（全选填）
-→ 点「生成角色卡」
-→ 预览、复制、下载
-```
+### 角色列表
 
-参考图是人物身份的唯一依据；基本信息（姓名、性别、年龄、地区、身高、职业、爱好、性格）只补足参考图没有说明的部分。
+打开插件默认进入「角色」列表：
 
-输出一张横版 4:3、目标 4K 的初始角色卡，固定版式：页眉档案栏、左侧全身与身高尺、中间三视图与比例线稿、右侧头部三视图与细节、6 格表情。最近生成保留 12 张。
+- 角色卡封面、姓名、年龄 / 地区 / 职业
+- 草稿角色显示「草稿 · 未生成角色卡」
+- 搜索姓名、地区、职业
+- 新建、打开、删除
+- 按最近修改排序
+
+### 新建角色：第一步 参考图
+
+参考图必填，三种来源：
+
+- **上传**：拖入或选择 PNG / JPG / WebP，20 MB 内。
+- **Codex 生成**：输入角色提示词，例如「日本女性，28 岁，齐颈短发，摄影师，米色背景，全身正面参考图」；Codex 生成一张干净的身份参考图。
+- **本地路径**：输入绝对路径、`~/...` 或 `file://` 路径；Host 读取后复制进本地库。
+
+参考图会作为角色身份依据。设置后点「下一步：基本信息」。
+
+### 新建角色：第二步 基本信息 + 生成
+
+- 8 个字段：姓名、性别、年龄、地区、身高、职业、爱好、性格
+- **Codex 补全**：只补空字段，不覆盖已填内容
+- 姓名按地区文化生成：地区填「日本」→ 日式姓名；填「成都 / 中国」→ 中文姓名；填「巴黎 / 法国」→ 法文名；填「纽约 / 美国」→ 英文名
+- 年龄保持成年；身高和职业、爱好、性格与整体设定协调
+- 补充要求（选填）
+- 点「生成角色卡」→ 横版 4:3 初始角色卡
+
+已有角色直接打开到第二步。没有参考图也能查看已有卡、修改资料和补全信息；设置参考图后才能重新生成。重新生成会替换旧卡。
 
 ## 素材库
 
@@ -28,119 +48,125 @@ SleepyZone Character Lab 在 DeepSeek Harness 里做两件事：
 上传参考图 / 粘贴图片 URL
 → 勾选发型 / 服装 / 姿势
 → 点「解析参考图」
-→ 校对解析出的名称、描述、prompt、字段
+→ 校对名称、描述、prompt、字段
 → 点「生成选中 N 项」
 → 三类白底素材图依次入库
 ```
 
-一张参考图默认解析出三类；不想入库的类型可以取消勾选。解析和出图都走本机 Codex，一次只跑一个任务。
+新图形态：
 
-新图的形态：
+- **发型**：无面人台头，四分之三正面
+- **服装**：隐形人台，正面全身
+- **姿势**：灰色关节人偶，全身
 
-- **发型**：光滑、无五官的米白色人台头和肩颈，四分之三正面；只展示发型。
-- **服装**：隐形人台（ghost mannequin）上的正面全身服装展示；不出现人体、脸、头发或皮肤。
-- **姿势**：中性、哑光灰、无五官的关节人偶复刻姿势；全身，不强调性别和解剖细节。
-
-三类图都是 3:4 竖版、暖白无缝背景，目标 1086×1448 或更高。生成时使用参考图作为结构依据，但不复制原人物身份、背景、文字或排版。
+三类图都是 3:4 竖版、暖白无缝背景，目标 1086×1448 或更高。参考图只作为结构依据，不复制原人物身份、背景、文字或排版。
 
 ### 库
 
-「素材库」子页按类型浏览、搜索、查看详情：
+- 类型筛选、搜索、详情、复制图片 / prompt、删除
+- 列表使用 460px WebP 缩略图，详情用原图
+- 「复制路径」得到库目录
 
-- 类型筛选：全部 / 发型 / 服装 / 姿势
-- 搜索名称、描述、标签或 prompt
-- 详情：大图、描述、结构化字段、英文 prompt、复制图片、复制 prompt、删除
-- 「复制路径」得到库目录，方便其他项目引用
-
-## 库文件
+## 本地数据
 
 ```text
 ~/Documents/character-lab/
-  library.json                 # 角色卡草稿和卡列表
-  images/                      # 角色卡和角色参考图
+  library.json                 # 角色卡：schemaVersion 3
+  images/                      # 角色卡、角色参考图
   library/                     # 素材库
-    index.json                 # 汇总：各类型索引路径和数量
-    README.md                  # 格式说明
-    hair/index.json            # 发型
+    index.json
+    README.md
+    hair/index.json
     hair/images/
-    hair/thumbs/               # 460px WebP 缩略图
-    outfit/index.json          # 服装
-    outfit/images/
-    outfit/thumbs/
-    pose/index.json            # 姿势
-    pose/images/
-    pose/thumbs/
-    _sources/                  # 参考图来源，不参与展示
+    hair/thumbs/
+    outfit/index.json
+    ...
+    _sources/
 ```
 
-每个类型索引：
+### 角色卡库
+
+`library.json`：
 
 ```json
 {
-  "schemaVersion": 1,
-  "type": "hair",
-  "updatedAt": "2026-12-02T00:00:00.000Z",
-  "items": [
+  "schemaVersion": 3,
+  "characters": [
     {
-      "id": "hair_...",
-      "name": "侧分短波波头",
-      "nameEn": "Side-Parted Short Bob",
-      "desc": "中文描述",
-      "prompt": "英文复用片段",
-      "tags": ["短发", "侧分"],
-      "fields": { "length": "下颌附近", "bangs": "侧分", "texture": "略蓬松", "color": "深棕色", "styling": "自然侧分" },
-      "image": "hair/images/hair_....png",
-      "thumb": "hair/thumbs/hair_....webp",
-      "width": 1086,
-      "height": 1448,
-      "source": { "image": "_sources/ref_....png", "url": "" },
-      "createdAt": "2026-12-02T00:00:00.000Z",
-      "updatedAt": "2026-12-02T00:00:00.000Z"
+      "id": "char_...",
+      "profile": {
+        "name": "佐藤美咲",
+        "gender": "女",
+        "age": "28 岁",
+        "region": "日本",
+        "height": "160 cm",
+        "occupation": "摄影师",
+        "hobbies": "街头摄影、暗房冲洗",
+        "personality": "细心沉静，善于观察"
+      },
+      "notes": "",
+      "referenceImageId": "img_...",
+      "referenceSource": "generated",
+      "referencePrompt": "日本女性，28 岁，齐颈短发，摄影师……",
+      "card": {
+        "imageId": "img_...",
+        "prompt": "...",
+        "width": 1448,
+        "height": 1086,
+        "createdAt": "2026-12-02T07:35:00.000Z"
+      },
+      "createdAt": "...",
+      "updatedAt": "..."
     }
   ]
 }
 ```
 
-- `image`、`thumb` 和 `source.image` 都相对于 `library/`
-- 其他项目直接读 `index.json`，按 `fields` 或 `prompt` 使用
-- 参考图原样保存在 `_sources/`，方便追溯；不参与素材展示
-- 入库后浏览器会生成 460px WebP 缩略图，列表用缩略图，详情用原图
+- 一个角色一张当前角色卡；重新生成替换旧卡
+- `referenceSource`：`upload` / `generated` / `path`
+- 旧 v2（draft + cards）会在读取时迁移成每个卡一个角色；旧 v1 先迁移到 v2 再迁移到 v3
+- 旧草稿如果和已有角色同名，不重复创建
+
+### 素材库
+
+每个类型 `index.json` + 图片 + 缩略图，条目包含 `name`、`nameEn`、`desc`、`prompt`、`tags`、`fields`、`image`、`thumb`、`source`。格式说明由 `library/README.md` 自动生成，其他项目直接读 JSON。
+
+## 网络参考图
+
+素材库支持 `POST /assets/fetch` 抓取网络图片；只允许 `http/https`，20 秒超时、25 MB 上限，按文件头识别 PNG / JPG / WebP。
 
 ## 生成方式
 
-角色卡和素材图都走本机 Codex CLI：
-
-```text
-浏览器 → 同源 Host API → codex exec → 图片/JSON → 写本地库 → 返回浏览器
-```
+角色卡、参考图、素材图都走本机 Codex CLI：
 
 - 需要本机已安装并登录 Codex CLI，`codex` 在 PATH 中
 - 角色卡：一次一张，通常 30–90 秒
-- 素材库：一次解析约 20–40 秒，每张素材图约 30–90 秒
+- Codex 参考图：通常 30–90 秒
+- 基本信息补全：通常 20–40 秒
+- 素材库：解析 20–40 秒，每张素材图 30–90 秒
 - 生成时请保持页面打开
 - 不保存 API Key；不把图片上传到第三方图床
-- 生成内容仍受 Codex / 模型服务的内容政策约束
 
 ## 修改提示词
 
-角色卡版式、素材解析和素材图规则都在 [prompts.js](../prompts.js)。
+角色卡、参考图、基本信息补全和素材图规则都在 [prompts.js](../prompts.js)。
 
 | 想改的内容 | 对应位置 |
 | --- | --- |
 | 角色卡字段 | `PROFILE_FIELDS` |
 | 角色卡版式、妆发、用光 | `buildCardPrompt` |
+| 参考图生成 | `buildReferencePrompt`、`buildReferenceCodexInstruction` |
+| 基本信息补全 | `buildProfileCompletePrompt`、`profile.schema.json` |
 | 素材类型和字段 | `ASSET_TYPES`、`ASSET_FIELD_DEFS` |
-| 参考图解析指令 | `buildAssetAnalysisPrompt` |
-| 素材图指令 | `buildAssetImagePrompt` |
-| 发给 Codex 的外层指令 | `buildCodexImagePrompt`、`buildAssetCodexInstruction` |
-| 解析结果的 JSON Schema | `assets.schema.json` |
+| 素材解析 | `buildAssetAnalysisPrompt`、`assets.schema.json` |
+| 素材图 | `buildAssetImagePrompt`、`buildAssetCodexInstruction` |
 
 模型名称与思考强度在 `index.js` 的 Codex 调用参数里。
 
 ## 边界
 
 - 只做角色卡和素材库，不做换装合成、云同步、账号或付费
-- 素材库一次处理一张参考图，一张图默认出三类
-- 只支持成年角色；不生成裸露、性化或色情内容
+- 角色卡只支持成年角色；不生成裸露、性化或色情内容
 - 参考图必须是你有权使用的图片；不复制品牌标志或现有 IP
-- 素材图不保留原人物身份、背景和文字
+- 素材库一次处理一张参考图，一张图默认出三类
+- 素材库入库后暂不支持改元数据，只能删除重做
