@@ -915,6 +915,21 @@ window.__ModuleLoader__.load({
         border-radius: var(--dsw-radius-sm, 6px);
         background: var(--dsw-alias-bg-layer-2, #f4f2e7);
       }
+      .scl-step-single { max-width: 640px; }
+      .scl-step-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 0 0 14px;
+        padding: 9px 10px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+      }
+      .scl-step-nav-hint { font-size: 10.5px; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-step-nav .scl-generate.scl-generate-inline { height: 30px; padding: 0 13px; }
       .scl-ref-placeholder {
         display: flex;
         flex: none;
@@ -2330,7 +2345,11 @@ window.__ModuleLoader__.load({
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ profile: selected.profile }),
+            body: JSON.stringify({
+              profile: selected.profile,
+              referencePrompt: selected.referencePrompt || '',
+              referenceImageId: selected.referenceImageId || '',
+            }),
           })
           if (!response.ok) throw new Error(await readApiError(response, '基本信息补全失败'))
           const payload = await response.json()
@@ -2480,120 +2499,97 @@ window.__ModuleLoader__.load({
             ),
       )
 
-      const renderReferenceStep = () => h('div', { className: 'scl-workbench' },
-        h('div', { className: 'scl-col' },
-          h('section', { className: 'scl-panel' },
-            h('div', { className: 'scl-panel-head' },
-              h('div', null,
-                h('h2', null, '参考图'),
-                h('p', null, '作为角色身份依据：上传、Codex 生成，或从本地路径导入。'),
-              ),
-              h('span', { className: 'scl-badge required' }, '必填'),
+      const renderReferenceStep = () => h('div', { className: 'scl-step-single' },
+        h('section', { className: 'scl-panel' },
+          h('div', { className: 'scl-panel-head' },
+            h('div', null,
+              h('h2', null, '参考图'),
+              h('p', null, '作为角色身份依据：上传、Codex 生成，或从本地路径导入。'),
             ),
-            referenceId
-              ? h('div', { className: 'scl-ref' },
-                  h(ImageTrigger, {
-                    src: referenceUrl,
-                    alt: '角色参考图',
-                    onPreview: setPreviewImage,
-                  }),
-                  h('div', { className: 'scl-ref-bar' },
-                    h(Btn, { onClick: () => setStep(2), disabled: busy }, '下一步：基本信息'),
-                    h(Btn, { onClick: removeReference, disabled: busy }, '移除'),
-                  ),
-                )
-              : null,
-            h('div', { className: 'scl-mode-tabs' },
-              h('button', {
-                type: 'button',
-                className: 'scl-mode-tab' + (refMode === 'upload' ? ' active' : ''),
-                disabled: busy,
-                onClick: () => setRefMode('upload'),
-              }, '上传'),
-              h('button', {
-                type: 'button',
-                className: 'scl-mode-tab' + (refMode === 'generate' ? ' active' : ''),
-                disabled: busy,
-                onClick: () => setRefMode('generate'),
-              }, 'Codex 生成'),
-              h('button', {
-                type: 'button',
-                className: 'scl-mode-tab' + (refMode === 'path' ? ' active' : ''),
-                disabled: busy,
-                onClick: () => setRefMode('path'),
-              }, '本地路径'),
-            ),
-            refMode === 'upload'
-              ? dropZone
-              : refMode === 'generate'
-                ? h('div', null,
-                    h('label', { className: 'scl-field' },
-                      h('span', null, '角色提示词'),
-                      h('textarea', {
-                        value: refPrompt,
-                        placeholder: '例如：日本女性，27 岁，短发，摄影师，米色背景，全身正面参考图。',
-                        spellCheck: false,
-                        disabled: busy,
-                        onChange: (e) => setRefPrompt(e.target.value),
-                      }),
-                    ),
-                    h('button', {
-                      type: 'button',
-                      className: 'scl-generate',
-                      disabled: busy || !refPrompt.trim(),
-                      onClick: generateReference,
-                    }, generatingReference ? '生成中…' : '生成参考图'),
-                    h('p', { className: 'scl-hint' }, 'Codex 会生成一张干净的身份参考图；通常 30–90 秒。'),
-                  )
-                : h('div', null,
-                    h('div', { className: 'scl-url-row' },
-                      h('input', {
-                        className: 'scl-url-input',
-                        value: pathInput,
-                        placeholder: '/Users/you/Pictures/ref.png 或 ~/Pictures/ref.png',
-                        spellCheck: false,
-                        disabled: busy,
-                        onChange: (e) => setPathInput(e.target.value),
-                        onKeyDown: (e) => { if (e.key === 'Enter') importReference() },
-                      }),
-                      h(Btn, { onClick: importReference, disabled: busy || !pathInput.trim() }, importing ? '导入中…' : '导入'),
-                    ),
-                    h('p', { className: 'scl-hint' }, '路径由本机 Host 读取，图片会复制进本地库。'),
-                  ),
-            h('input', {
-              ref: fileInput,
-              type: 'file',
-              className: 'scl-card-file',
-              accept: 'image/png,image/jpeg,image/webp',
-              style: { display: 'none' },
-              onChange: (e) => {
-                acceptFile(e.target.files?.[0])
-                e.target.value = ''
-              },
-            }),
-            h('p', { className: 'scl-hint' }, '仅支持成年角色；请使用你有权使用的参考图。'),
+            h('span', { className: 'scl-badge required' }, '必填'),
           ),
-        ),
-        h('div', { className: 'scl-col' },
-          h('section', { className: 'scl-panel' },
-            h('div', { className: 'scl-panel-head' },
-              h('div', null,
-                h('h2', null, card ? '当前角色卡' : '参考图要求'),
-                h('p', null, card ? '换参考图后可以重新生成。' : '干净、单人、正面，后续角色卡会更稳定。'),
-              ),
-            ),
-            card
-              ? h('div', { className: 'scl-preview' },
-                  h(ImageTrigger, { src: cardUrl, alt: '当前角色卡', onPreview: setPreviewImage }),
-                )
-              : h('div', { className: 'scl-preview' },
-                  h('div', { className: 'scl-preview-empty' },
-                    h('b', null, 'REFERENCE'),
-                    h('p', null, '上传一张人物照片、生成一张参考图，或从本地路径导入。'),
-                    h('p', null, '参考图只作为身份依据；卡面版式由插件固定。'),
-                  ),
+          referenceId
+            ? h('div', { className: 'scl-ref' },
+                h(ImageTrigger, {
+                  src: referenceUrl,
+                  alt: '角色参考图',
+                  onPreview: setPreviewImage,
+                }),
+                h('div', { className: 'scl-ref-bar' },
+                  h(Btn, { onClick: () => setStep(2), disabled: busy }, '下一步：基本信息'),
+                  h(Btn, { onClick: removeReference, disabled: busy }, '移除'),
                 ),
+              )
+            : null,
+          h('div', { className: 'scl-mode-tabs' },
+            h('button', {
+              type: 'button',
+              className: 'scl-mode-tab' + (refMode === 'upload' ? ' active' : ''),
+              disabled: busy,
+              onClick: () => setRefMode('upload'),
+            }, '上传'),
+            h('button', {
+              type: 'button',
+              className: 'scl-mode-tab' + (refMode === 'generate' ? ' active' : ''),
+              disabled: busy,
+              onClick: () => setRefMode('generate'),
+            }, 'Codex 生成'),
+            h('button', {
+              type: 'button',
+              className: 'scl-mode-tab' + (refMode === 'path' ? ' active' : ''),
+              disabled: busy,
+              onClick: () => setRefMode('path'),
+            }, '本地路径'),
           ),
+          refMode === 'upload'
+            ? dropZone
+            : refMode === 'generate'
+              ? h('div', null,
+                  h('label', { className: 'scl-field' },
+                    h('span', null, '角色提示词'),
+                    h('textarea', {
+                      value: refPrompt,
+                      placeholder: '例如：日本女性，27 岁，短发，摄影师，米色背景，全身正面参考图。',
+                      spellCheck: false,
+                      disabled: busy,
+                      onChange: (e) => setRefPrompt(e.target.value),
+                    }),
+                  ),
+                  h('button', {
+                    type: 'button',
+                    className: 'scl-generate',
+                    disabled: busy || !refPrompt.trim(),
+                    onClick: generateReference,
+                  }, generatingReference ? '生成中…' : '生成参考图'),
+                  h('p', { className: 'scl-hint' }, 'Codex 会生成一张干净的身份参考图；通常 30–90 秒。'),
+                )
+              : h('div', null,
+                  h('div', { className: 'scl-url-row' },
+                    h('input', {
+                      className: 'scl-url-input',
+                      value: pathInput,
+                      placeholder: '/Users/you/Pictures/ref.png 或 ~/Pictures/ref.png',
+                      spellCheck: false,
+                      disabled: busy,
+                      onChange: (e) => setPathInput(e.target.value),
+                      onKeyDown: (e) => { if (e.key === 'Enter') importReference() },
+                    }),
+                    h(Btn, { onClick: importReference, disabled: busy || !pathInput.trim() }, importing ? '导入中…' : '导入'),
+                  ),
+                  h('p', { className: 'scl-hint' }, '路径由本机 Host 读取，图片会复制进本地库。'),
+                ),
+          h('input', {
+            ref: fileInput,
+            type: 'file',
+            className: 'scl-card-file',
+            accept: 'image/png,image/jpeg,image/webp',
+            style: { display: 'none' },
+            onChange: (e) => {
+              acceptFile(e.target.files?.[0])
+              e.target.value = ''
+            },
+          }),
+          h('p', { className: 'scl-hint' }, '仅支持成年角色；请使用你有权使用的参考图。'),
         ),
       )
 
@@ -2624,12 +2620,15 @@ window.__ModuleLoader__.load({
                     h('span', null, '设置参考图后才能重新生成'),
                   ),
                 ),
+            selected?.referencePrompt
+              ? h('p', { className: 'scl-hint' }, '参考图提示词：' + selected.referencePrompt)
+              : null,
           ),
           h('section', { className: 'scl-panel' },
             h('div', { className: 'scl-panel-head' },
               h('div', null,
                 h('h2', null, '基本信息'),
-                h('p', null, '可以点 Codex 补全空字段；姓名会按地区生成。'),
+                h('p', null, 'Codex 会参考第一步提示词和参考图补全空字段；姓名按地区生成。'),
               ),
               h('div', { className: 'scl-actions' },
                 h(Btn, {
@@ -2742,6 +2741,31 @@ window.__ModuleLoader__.load({
             disabled: busy || (!referenceId && !card),
             onClick: () => (referenceId || card) ? setStep(2) : notify('先设置参考图'),
           }, '02 基本信息'),
+        ),
+        h('div', { className: 'scl-step-nav' },
+          h('span', { className: 'scl-step-nav-hint' },
+            step === 1
+              ? (referenceId ? '参考图已设置' : '参考图必填')
+              : (referenceId ? '检查资料后生成角色卡' : '设置参考图后才能重新生成'),
+          ),
+          h('div', { className: 'scl-actions' },
+            step === 1
+              ? h(Btn, { onClick: backToList }, '← 返回列表')
+              : h(Btn, { onClick: () => setStep(1), disabled: busy }, '← 上一步：参考图'),
+            step === 1
+              ? h('button', {
+                  type: 'button',
+                  className: 'scl-generate scl-generate-inline',
+                  disabled: busy || !referenceId,
+                  onClick: () => setStep(2),
+                }, '下一步：基本信息 →')
+              : h('button', {
+                  type: 'button',
+                  className: 'scl-generate scl-generate-inline',
+                  disabled: busy || !referenceId,
+                  onClick: generateCard,
+                }, generating ? '生成中…' : '生成角色卡 →'),
+          ),
         ),
         step === 1 ? renderReferenceStep() : renderInfoStep(),
       )

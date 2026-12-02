@@ -255,13 +255,18 @@ export function buildReferenceCodexInstruction(prompt) {
   ].join('\n')
 }
 
-export function buildProfileCompletePrompt(profile = {}) {
+export function buildProfileCompletePrompt(profile = {}, referencePrompt = '') {
   const lines = PROFILE_FIELDS.map((field) => {
     const value = text(profile?.[field.key])
     return field.label + '：' + (value || '（未填写）')
   })
+  const brief = text(referencePrompt)
   return [
     '你是角色设定助手。根据下面已经填写的信息，补全其余字段，输出 JSON。',
+    brief
+      ? '第一步的参考图提示词（背景知识，用来保持角色设定一致）：\n' + brief
+      : '第一步没有参考图提示词。',
+    '如果本次附带了参考图，只用来判断性别、年龄感、气质和造型线索；不要识别或复述真实人物身份，也不要照抄图上的文字。',
     '规则：',
     '- 不要修改已有非空字段；只补空字段。',
     '- name 必须与 region 的文化背景匹配：region 是日本 → 日式姓名（汉字或假名）；成都/中国 → 中文姓名；巴黎/法国 → 法文名；纽约/美国 → 英文名；地域不明确时，用与已有线索一致的姓名。',

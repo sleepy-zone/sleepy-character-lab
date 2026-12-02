@@ -604,7 +604,7 @@ const PROFILE_LIMITS = {
   personality: 400,
 }
 
-async function runJsonCompletion(prompt, schemaName, timeoutMs) {
+async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = null) {
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-json-'))
   const outFile = path.join(workdir, 'result.json')
   const schemaSource = await fs.readFile(new URL('./' + schemaName, import.meta.url), 'utf8')
@@ -619,10 +619,13 @@ async function runJsonCompletion(prompt, schemaName, timeoutMs) {
     '--ephemeral',
     '-s', 'read-only',
     '-C', workdir,
+  ]
+  if (referenceFile) args.push('-i', referenceFile.file)
+  args.push(
     '--output-schema', schemaPath,
     '-o', outFile,
     '--', prompt,
-  ]
+  )
   try {
     await runProcess(command, args, {
       cwd: workdir,
@@ -643,9 +646,19 @@ async function runJsonCompletion(prompt, schemaName, timeoutMs) {
   }
 }
 
-async function completeProfile(rawProfile) {
+async function completeProfile(rawProfile, options = {}) {
   const current = normalizeProfile(rawProfile)
-  const suggestion = await runJsonCompletion(buildProfileCompletePrompt(current), 'profile.schema.json', PROFILE_TIMEOUT_MS)
+  const referencePrompt = text(options.referencePrompt, MAX_REFERENCE_PROMPT).trim()
+  let referenceFile = null
+  if (typeof options.referenceImageId === 'string' && ID_PATTERN.test(options.referenceImageId)) {
+    referenceFile = await existingImageFile(options.referenceImageId)
+  }
+  const suggestion = await runJsonCompletion(
+    buildProfileCompletePrompt(current, referencePrompt),
+    'profile.schema.json',
+    PROFILE_TIMEOUT_MS,
+    referenceFile,
+  )
   const merged = { ...current }
   const filled = []
   for (const key of Object.keys(merged)) {
@@ -1348,7 +1361,10 @@ export function apply(ctx, config) {
             const body = await readJson(req, 32 * 1024)
             completingProfile = true
             try {
-              const result = await completeProfile(body.profile || {})
+              const result = await completeProfile(body.profile || {}, {
+                referencePrompt: body.referencePrompt,
+                referenceImageId: body.referenceImageId,
+              })
               return sendJson(res, 200, result)
             } catch (error) {
               const status = typeof error?.status === 'number' ? error.status : 502
