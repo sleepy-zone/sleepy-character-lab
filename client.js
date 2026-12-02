@@ -548,7 +548,6 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-tertiary, #807d72);
       }
       .scl-status.generating { color: var(--dsw-alias-brand-primary, #f54e00); }
-      .scl-status.saved { color: var(--dsw-alias-state-success-primary, #2f7a4f); }
       .scl-status.error { color: var(--dsw-alias-state-error-primary, #b23b2b); }
       .scl-analyze-fields {
         display: grid;
@@ -1738,9 +1737,11 @@ window.__ModuleLoader__.load({
           h('div', { className: 'scl-analyze-head' },
             h('div', null,
               h('strong', null, assetTypeLabel(type)),
-              h('small', { className: 'scl-status ' + state },
-                state === 'saved' ? '已入库' : state === 'generating' ? '生成中…' : state === 'error' ? '失败' : '待生成',
-              ),
+              state !== 'saved'
+                ? h('small', { className: 'scl-status ' + state },
+                    state === 'generating' ? '生成中…' : state === 'error' ? '失败' : '待生成',
+                  )
+                : null,
             ),
             entry ? h(Btn, { onClick: () => setDetail({ ...entry, type }) }, '查看') : null,
           ),
@@ -1939,13 +1940,13 @@ window.__ModuleLoader__.load({
                           h('h2', null, '解析结果'),
                           h('p', null, analysis?.summary || '解析后在这里校对描述和 prompt，再生成白底素材图。'),
                         ),
-                        analysis
+                        analysis && pendingCount > 0
                           ? h('button', {
                               type: 'button',
                               className: 'scl-generate scl-generate-inline',
-                              disabled: busy || !pendingCount,
+                              disabled: busy,
                               onClick: generateSelected,
-                            }, generatingAll ? '生成中…' : pendingCount ? '生成选中 ' + pendingCount + ' 项' : '已全部入库')
+                            }, generatingAll ? '生成中…' : '生成选中 ' + pendingCount + ' 项')
                           : null,
                       ),
                       !analysis
