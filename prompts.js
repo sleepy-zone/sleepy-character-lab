@@ -149,6 +149,8 @@ export function buildAssetAnalysisPrompt() {
     '分析附件里的成年人物参考图，提取发型、服装、姿势三类素材，供角色设计库复用。',
     '忽略图上的身高尺、文字、边框、水印和其他排版，只看人物本身；如果有多人，只分析画面主体那一个人。',
     '只描述画面里能确认的内容，不编造品牌、材质、版型或看不见的细节；不要复制品牌标志、文字或徽章。',
+    '忽略人物身上的工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；不要把它们的名称写进发型、服装或姿势字段，也不要把它们当作服装的一部分。',
+    '姿势只描述身体姿态，不描述手里拿着什么。',
     '参考图可能是角色卡或拼图；只提取其中一套最完整的发型、服装和姿势。',
     '每类给出：中文短名 name、英文短名 nameEn、整理后的中文描述 desc、可直接复用的英文 prompt 片段、标签 tags，以及 fields 里的结构化字段。',
     '英文 prompt 用逗号分隔的短语，只描述该类；发型和服装不要带入人物身份、背景和画质词；姿势可以保留机位词。',
@@ -171,6 +173,7 @@ export function buildAssetImagePrompt(type, asset) {
     '英文 prompt：' + (asset?.prompt || ''),
     ...lines,
   ].filter((line) => !line.endsWith('：'))
+  const finalCheck = '最终检查：不出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具；即使参考图或资料提到，也不要画出来。'
 
   if (type === 'hair') {
     return [
@@ -179,9 +182,11 @@ export function buildAssetImagePrompt(type, asset) {
       '四分之三正面视角，完整展示长度、分缝、刘海、层次、发色和发质。',
       '只参考发型；不要复制参考图的人物脸、皮肤、服装、姿势、背景、文字、排版、身高尺或边框。',
       '人台没有眼睛、鼻子、嘴、皮肤纹理，也没有身体；不要出现真人。',
+      '人台没有手，不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
       '暖白无缝背景，柔和均匀的棚拍光，头发结构和发丝清晰，主体居中。',
       '不要文字、水印、logo、品牌标志、签名或额外道具。',
       ...tail,
+      finalCheck,
     ].join('\n')
   }
 
@@ -189,12 +194,14 @@ export function buildAssetImagePrompt(type, asset) {
     return [
       '生成一张 3:4 竖版、暖白背景的服装素材库展示图。',
       '把附件参考图中的整套服装穿在隐形人台（ghost mannequin）上，正面全身，完整呈现廓形、层次、面料、配色、结构和细节。',
-      '如果资料包含鞋履或配饰，一起展示；没有资料的部位不要添加。',
+      '如果资料包含鞋履或属于服装的配饰（腰带、饰物），一起展示；没有资料的部位不要添加。',
+      '只展示服装、鞋履和属于服装的配饰；不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
       '只参考服装；不要复制参考图的人物脸、皮肤、头发、姿势、背景、文字、排版、身高尺或边框。',
       '不出现人体、脸、头发或皮肤；服装保持自然穿着形态。',
       '暖白无缝背景，柔和均匀的棚拍光，结构和材质清晰，主体居中。',
       '不要文字、水印、logo、品牌标志、签名或额外道具。',
       ...tail,
+      finalCheck,
     ].join('\n')
   }
 
@@ -203,10 +210,12 @@ export function buildAssetImagePrompt(type, asset) {
     '用一具中性、哑光灰、无五官的关节人偶复刻附件参考图中的姿势，全身入画。',
     '清楚展示重心、四肢角度、手部位置、身体朝向和镜头视角；按资料的机位和构图。',
     '人偶没有头发、脸、服装身份或皮肤；不强调性别和解剖细节，肩、胸、腰、胯保持简洁平滑。',
+    '人偶手里不要拿任何东西；不出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何道具。',
     '只参考姿势；不要复制参考图的人物、服装、背景、文字、排版、身高尺或边框。',
     '暖白无缝背景，柔和均匀的棚拍光，轮廓清晰，主体居中。',
     '不要文字、水印、logo、品牌标志、签名或额外道具。',
     ...tail,
+    finalCheck,
   ].join('\n')
 }
 
@@ -219,6 +228,7 @@ export function buildAssetCodexInstruction(type, prompt) {
     'Do not ask questions. Do not explain.',
     'After generating the image, reply with only the absolute path of the generated image.',
     'The attached image is a reference for the ' + label + '. Use it only for the ' + label + '; do not preserve the person, face, skin, background, text, or layout. Do not copy any logo, brand mark, or watermark.',
+    'Do not include badges, lanyards, work passes, tablets, books, phones, bags, cups, or any hand-held props. Do not copy objects the reference person is holding or wearing for work.',
     '',
     'Image prompt:',
     prompt,

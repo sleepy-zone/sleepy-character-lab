@@ -358,9 +358,9 @@ Host 只把“当前为空且结果非空”的字段合并回去。
 
 ### 7.4 素材
 
-- 解析：`buildAssetAnalysisPrompt` + `assets.schema.json`
-- 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台、姿势灰色人偶）
-- 外层：`buildAssetCodexInstruction`
+- 解析：`buildAssetAnalysisPrompt` + `assets.schema.json`；忽略工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具，姿势只描述身体姿态
+- 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台、姿势灰色人偶）；最终检查明确排除上述道具
+- 外层：`buildAssetCodexInstruction` 再次排除手持物品
 
 ---
 
