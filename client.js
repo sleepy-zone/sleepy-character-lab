@@ -2383,7 +2383,14 @@ window.__ModuleLoader__.load({
       }
 
       const generate = async () => {
-        if (generating || uploading) return
+        if (generating) {
+          notify('正在生成，请等当前任务完成')
+          return
+        }
+        if (uploading) {
+          notify('图片上传中，请稍候')
+          return
+        }
         const assets = {
           hair: selectedEntry('hair'),
           outfit: selectedEntry('outfit'),
@@ -2397,12 +2404,15 @@ window.__ModuleLoader__.load({
         })
         setGenerating(true)
         notify('Codex 正在生成角色图…', 8000)
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 300000)
         try {
           const response = await fetch(API + '/render', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json', accept: 'image/png, image/jpeg, image/webp, application/json' },
             body: JSON.stringify({ prompt, referenceImageId: referenceId || '' }),
+            signal: controller.signal,
           })
           if (!response.ok) throw new Error(await readApiError(response, '角色图生成失败'))
           const blob = await response.blob()
@@ -2443,8 +2453,10 @@ window.__ModuleLoader__.load({
           setActiveRenderId(render.id)
           notify('角色图已生成', 4200)
         } catch (error) {
-          notify('生成失败：' + (error.message || '未知错误'), 6000)
+          if (error?.name === 'AbortError') notify('生成超时，请重试', 6000)
+          else notify('生成失败：' + (error.message || '未知错误'), 6000)
         } finally {
+          clearTimeout(timeout)
           setGenerating(false)
         }
       }
@@ -2656,9 +2668,8 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button',
                     className: 'scl-generate scl-generate-inline',
-                    disabled: generating || uploading,
                     onClick: generate,
-                  }, generating ? '生成中…' : '生成角色图'),
+                  }, generating ? '生成中…' : uploading ? '上传中…' : '生成角色图'),
                   h(IconBtn, {
                     label: '复制图片',
                     icon: 'copy',
