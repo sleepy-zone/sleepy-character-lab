@@ -1,8 +1,8 @@
 {
   "meta": {
-    "title": "Character Foundry",
-    "description": "SleepyZone Character Foundry: manage characters and generate character cards, build hair, outfit, and pose asset libraries, and compose new character images from cards, assets, and notes.",
+    "title": "Character Studio",
+    "description": "SleepyZone Character Studio: manage characters and generate character cards, build hair, outfit, and pose asset libraries, and compose new character images from cards, assets, and notes.",
     "detail": "docs/DETAIL.md"
   },
-  "panel": "Character Foundry"
+  "panel": "Character Studio"
 }

@@ -1,5 +1,5 @@
 /**
- * Host half of SleepyZone Character Foundry.
+ * Host half of SleepyZone Character Studio.
  *
  * The card library is a plain local directory:
  *
@@ -757,7 +757,7 @@ async function importReferenceImage(rawPath) {
 
 const ASSET_README = `# Character Asset Library
 
-由 SleepyZone Character Foundry 生成的角色素材库。发型、服装、姿势各一份索引，图片按类型存放。
+由 SleepyZone Character Studio 生成的角色素材库。发型、服装、姿势各一份索引，图片按类型存放。
 
 ## 目录
 
@@ -860,8 +860,11 @@ async function ensureAssets() {
   } catch {}
   if (current === null) {
     await writeAtomic(readme, ASSET_README)
-  } else if (current.includes('SleepyZone Character Lab')) {
-    await writeAtomic(readme, current.split('SleepyZone Character Lab').join('SleepyZone Character Foundry'))
+  } else if (current.includes('SleepyZone Character Lab') || current.includes('SleepyZone Character Foundry')) {
+    const next = current
+      .split('SleepyZone Character Lab').join('SleepyZone Character Studio')
+      .split('SleepyZone Character Foundry').join('SleepyZone Character Studio')
+    await writeAtomic(readme, next)
   }
   const aggregate = path.join(assetsRoot(), 'index.json')
   try {

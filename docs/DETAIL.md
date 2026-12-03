@@ -1,6 +1,6 @@
-# 角色铸造所 / Character Foundry
+# 角色工坊 / Character Studio
 
-SleepyZone Character Foundry（角色铸造所）在 DeepSeek Harness 里做三件事：
+SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件事：
 
 1. **角色卡**：管理角色列表；新建角色时支持上传参考图、用 Codex 生成参考图，或直接输入本地图片路径；补全基本信息，再生成角色卡。
 2. **素材库**：从参考图拆出发型、服装、姿势三类素材，生成白底素材图并入库。

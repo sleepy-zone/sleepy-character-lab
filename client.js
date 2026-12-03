@@ -6,15 +6,15 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.4.0'
+    const CLIENT_VERSION = '2.4.1'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
     let prompts
 
     const COPY = {
-      zh: { panel: '角色铸造所' },
-      en: { panel: 'Character Foundry' },
+      zh: { panel: '角色工坊' },
+      en: { panel: 'Character Studio' },
     }
 
     const CSS = String.raw`
@@ -2200,7 +2200,7 @@ window.__ModuleLoader__.load({
         return { error }
       }
       componentDidCatch(error, info) {
-        console.error('Character Foundry panel error:', error, info)
+        console.error('Character Studio panel error:', error, info)
       }
       render() {
         if (!this.state.error) return this.props.children
@@ -2209,7 +2209,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'scl-shell' },
             h('div', { className: 'scl-empty' },
               h('div', null,
-                h('h2', null, '角色铸造所加载失败'),
+                h('h2', null, '角色工坊加载失败'),
                 h('p', null, String(this.state.error?.message || this.state.error || '未知错误')),
               ),
               h('div', { className: 'scl-actions' },
@@ -2234,7 +2234,7 @@ window.__ModuleLoader__.load({
         return { error }
       }
       componentDidCatch(error, info) {
-        console.error('Character Foundry asset page error:', error, info)
+        console.error('Character Studio asset page error:', error, info)
       }
       render() {
         if (!this.state.error) return this.props.children
@@ -2263,7 +2263,7 @@ window.__ModuleLoader__.load({
         return { error }
       }
       componentDidCatch(error, info) {
-        console.error('Character Foundry render page error:', error, info)
+        console.error('Character Studio render page error:', error, info)
       }
       render() {
         if (!this.state.error) return this.props.children
@@ -3566,7 +3566,7 @@ window.__ModuleLoader__.load({
           h('header', { className: 'scl-topbar' },
             h('div', { className: 'scl-brand' },
               h('b', null, 'SleepyZone'),
-              ' / Character Foundry',
+              ' / Character Studio',
               h('span', { className: 'scl-version' }, 'v' + CLIENT_VERSION),
             ),
             h('span', { className: 'scl-brand' },
@@ -3579,7 +3579,7 @@ window.__ModuleLoader__.load({
           ),
           h('div', { className: 'scl-page-head' },
             h('div', null,
-              h('div', { className: 'scl-kicker' }, 'CHARACTER FOUNDRY'),
+              h('div', { className: 'scl-kicker' }, 'CHARACTER STUDIO'),
               h('h1', null, tab === 'assets' ? '素材库' : tab === 'render' ? '角色图' : isEditor ? '角色卡' : '角色'),
               h('p', null, tab === 'assets'
                 ? '把一张参考图拆成发型、服装和姿势，生成白底素材图入库。'
