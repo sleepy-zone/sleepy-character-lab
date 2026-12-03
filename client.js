@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.3.3'
+    const CLIENT_VERSION = '2.3.4'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -2401,6 +2401,15 @@ window.__ModuleLoader__.load({
           notify('图片上传中，请稍候')
           return
         }
+        if (typeof prompts.buildRenderPrompt !== 'function') {
+          try {
+            prompts = await import(API + '/prompts.js?v=' + Date.now())
+          } catch (error) {}
+        }
+        if (typeof prompts.buildRenderPrompt !== 'function') {
+          notify('提示词模块未更新，请完全退出 DSH 后重开')
+          return
+        }
         const assets = {
           hair: selectedEntry('hair'),
           outfit: selectedEntry('outfit'),
@@ -2820,7 +2829,7 @@ window.__ModuleLoader__.load({
           try {
             const [data, promptModule] = await Promise.all([
               fetchLibrary(),
-              import(API + '/prompts.js'),
+              import(API + '/prompts.js?v=' + CLIENT_VERSION),
             ])
             if (!alive) return
             prompts = promptModule
