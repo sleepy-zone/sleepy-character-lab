@@ -1,6 +1,6 @@
 # SleepyZone Character Lab — 设计文档
 
-- 状态：v7.4 — 角色列表 + 两步创建（参考图右栏、提示词感知补全）+ 素材库
+- 状态：v7.5 — 角色列表 + 两步创建 + 素材库 + 角色图
 - 日期：2026-12-02
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 插件目录：`/Users/zhaojizong/Developer/creation/sleepy-character-lab`
@@ -13,10 +13,11 @@
 
 > 管理角色、生成角色卡，并把参考图拆成可复用的发型 / 服装 / 姿势素材。
 
-两个页面：
+三个页面：
 
 - **角色卡**：角色列表；新建角色分两步（参考图 → 基本信息 + 生成）；支持 Codex 生成参考图和基本信息补全。
 - **素材库**：参考图（上传或 URL）→ 解析三类 → 生成白底素材图 → 入库。
+- **角色图**：选角色卡或上传图片，配上素材和其他信息，生成一张新的角色图。
 
 ### 已确认的产品决定
 
@@ -33,7 +34,7 @@
 
 ### 不做什么
 
-- 不做换装合成、搭配预览、批量出图
+- 不做自由换装编辑器、批量出图、云同步、账号或付费
 - 不做云端同步、账号、付费
 - 不做云图片 API、ComfyUI
 - 不做第三方素材站
@@ -70,7 +71,18 @@
 - 没有参考图：仍可看卡、改资料、补全信息；设置参考图后才能重新生成
 - 重新生成替换旧卡
 
-### 2.4 素材库
+### 2.4 角色图
+
+```text
+切到「角色图」
+→ 选择角色卡，或上传一张自己的图片（都可不选）
+→ 发型 / 服装 / 姿势各选一个素材（只选一个也可以）
+→ 填写其他信息（场景、光线、表情、风格）
+→ 生成角色图
+→ 预览 / 复制 / 下载 / 回看最近生成
+```
+
+### 2.5 素材库
 
 ```text
 切到「素材库」
@@ -151,7 +163,17 @@ SLEEPYZONE / CHARACTER LAB       已保存 · N CHARACTERS / M ASSETS
 - 库页：类型筛选、搜索、卡片网格、详情、删除
 - 缩略图 460px WebP；详情用原图
 
-### 3.6 状态
+### 3.6 角色图
+
+- 左栏：
+  - 角色参考：选择角色卡 / 上传图片；当前参考和清除
+  - 素材：发型 / 服装 / 姿势三组缩略图，各选一个；只选一个也可以
+  - 其他信息：textarea
+- 右栏：角色图预览、生成按钮、复制 / 下载、最近生成
+- 角色卡和素材都不是必选；都不选只填其他信息也能生成
+- 没有服装素材时默认日常服装，不沿用运动内衣
+
+### 3.7 状态
 
 | 状态 | 表现 |
 | --- | --- |
@@ -175,7 +197,24 @@ SLEEPYZONE / CHARACTER LAB       已保存 · N CHARACTERS / M ASSETS
 interface Library {
   schemaVersion: 3
   characters: Character[]
+  renders: Render[]
   updatedAt: string
+}
+
+interface Render {
+  id: string
+  imageId: string
+  prompt: string
+  characterId: string | null
+  characterName: string
+  sourceType: 'character' | 'upload' | 'none'
+  referenceImageId: string | null
+  assetIds: string[]
+  assetLabels: string[]
+  notes: string
+  width: number
+  height: number
+  createdAt: string
 }
 
 interface Character {
@@ -274,6 +313,7 @@ interface AssetEntry {
 | POST | `/reference/generate` | `{ prompt }` → Codex 生成参考图 |
 | POST | `/reference/import` | `{ path }` → 本地图片入库 |
 | POST | `/generate` | `{ prompt, referenceImageId }` → 角色卡 |
+| POST | `/render` | `{ prompt, referenceImageId? }` → 角色图（参考图可选） |
 | GET | `/prompts.js` | 浏览器动态导入 |
 | GET | `/health` | 运行状态 |
 
@@ -356,7 +396,21 @@ interface AssetEntry {
 
 Host 只把“当前为空且结果非空”的字段合并回去。
 
-### 7.4 素材
+### 7.4 角色图
+
+`buildRenderPrompt({ hasReference, character, assets, notes })`：
+
+- 新图不是角色卡；3:4、单人、全身或七分身
+- 有参考：保持同一张脸、肤色、身高、体型，不复制排版 / 文字 / 背景 / 服装
+- 有角色资料：带上姓名、年龄、地区、身高、职业、性格
+- 素材：发型 / 服装 / 姿势的 desc + prompt
+- 没有服装素材时默认日常服装，不沿用运动内衣
+- 其他信息作为场景 / 光线 / 风格
+- 明确排除文字、水印、卡面排版、第二个人
+
+`buildRenderCodexInstruction(prompt)`：附件存在时保身份，不存在时创建原创成年角色；成年、完整着装、非性化。
+
+### 7.5 素材
 
 - 解析：`buildAssetAnalysisPrompt` + `assets.schema.json`；忽略工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具，姿势只描述身体姿态
 - 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台、姿势灰色人偶）；最终检查明确排除上述道具
@@ -428,6 +482,11 @@ codex exec -m gpt-6-sol
 - 删除角色删除其参考图 / 卡图，旧卡角色仍保留
 - 素材库原有 3 条用户素材仍可浏览，缩略图正常
 
+- 新「角色图」tab：选择角色卡 + 红色礼服 + 侧身单腿站姿 + 夜景文字，生成一张全身红色礼服城市夜景图
+- 上传图片作为参考、不选角色卡也能生成
+- 生成的图不是角色卡，无卡面排版 / 多视图 / 文字
+- 最近生成记录出现在 `library.json` 的 `renders`，删除角色图会删除图片文件
+
 尚未验证：
 
 - 暗色主题
@@ -446,6 +505,8 @@ codex exec -m gpt-6-sol
 - 基本信息补全只补空字段；想重写已有字段要手动清空再补全
 - Codex 参考图的构图/服装不保证完全遵循提示词
 - 素材库一次一张参考图，一张图默认三类
+- 角色图没有缩略图，最近生成直接用原图
+- 角色图最多展示最近 8 张，但记录不自动清理
 - 入库后不能改素材元数据
 - 后续优先：卡历史、参考图多张、批量入库、条目编辑
 

@@ -976,6 +976,137 @@ window.__ModuleLoader__.load({
       }
       .scl-ref-mini strong { display: block; font-size: 11px; }
       .scl-ref-mini span { display: block; margin-top: 3px; font-size: 10px; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-source-chars {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 6px;
+        max-height: 260px;
+        overflow: auto;
+        padding-right: 2px;
+      }
+      .scl-source-char {
+        padding: 0;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        overflow: hidden;
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .scl-source-char img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
+      .scl-source-char span { display: block; padding: 5px 6px; overflow: hidden; font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+      .scl-source-char.active { border-color: var(--dsw-alias-brand-primary, #f54e00); }
+      .scl-source-current {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        font-size: 10.5px;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+      }
+      .scl-text-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .scl-source-char:disabled, .scl-pick-item:disabled { opacity: .55; cursor: not-allowed; }
+      .scl-text-btn {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--dsw-alias-brand-primary, #f54e00);
+        font: inherit;
+        font-size: 10px;
+        cursor: pointer;
+      }
+      .scl-render-upload {
+        overflow: hidden;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+      }
+      .scl-render-upload .scl-image-trigger { display: flex; align-items: center; justify-content: center; height: 260px; }
+      .scl-render-upload img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+      .scl-render-upload .scl-actions { padding: 8px; border-top: 1px solid var(--dsw-alias-border-l1, #e6e5e0); background: var(--dsw-alias-bg-layer-1, #fff); }
+      .scl-asset-pick { margin-top: 10px; }
+      .scl-asset-pick:first-child { margin-top: 0; }
+      .scl-asset-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+      .scl-asset-pick-head strong { font-size: 10.5px; }
+      .scl-asset-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; padding: 2px 0 4px; }
+      .scl-pick-item {
+        width: 100%;
+        min-width: 0;
+        padding: 0;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        overflow: hidden;
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .scl-pick-item img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
+      .scl-pick-item span { display: block; padding: 4px 5px; overflow: hidden; font-size: 8.5px; color: var(--dsw-alias-label-tertiary, #807d72); text-overflow: ellipsis; white-space: nowrap; }
+      .scl-pick-item.active { border-color: var(--dsw-alias-brand-primary, #f54e00); }
+      .scl-pick-item.active span { color: var(--dsw-alias-label-primary, #26251e); }
+      .scl-render-notes {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 90px;
+        padding: 9px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        color: var(--dsw-alias-label-primary, #26251e);
+        font: inherit;
+        font-size: 11.5px;
+        line-height: 1.6;
+        resize: vertical;
+        outline: none;
+      }
+      .scl-render-notes:focus { border-color: var(--dsw-alias-border-selected, #807d72); }
+      .scl-render-preview {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 520px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-md, 8px);
+        background: var(--dsw-alias-bg-layer-2, #f4f2e7);
+        overflow: hidden;
+      }
+      .scl-render-preview img {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        max-height: 640px;
+        object-fit: contain;
+      }
+      .scl-render-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+      .scl-render-item {
+        overflow: hidden;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: var(--dsw-radius-sm, 6px);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+      }
+      .scl-render-item.active { border-color: var(--dsw-alias-brand-primary, #f54e00); }
+      .scl-render-thumb { display: block; width: 100%; padding: 0; border: 0; background: var(--dsw-alias-bg-layer-2, #f4f2e7); cursor: pointer; }
+      .scl-render-thumb img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+      .scl-render-delete {
+        width: 100%;
+        padding: 4px 5px;
+        border: 0;
+        border-top: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        background: var(--dsw-alias-bg-layer-1, #fff);
+        color: var(--dsw-alias-state-error-primary, #b23b2b);
+        font: inherit;
+        font-size: 8.5px;
+        cursor: pointer;
+      }
+      .scl-assets-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       @media (max-width: 820px) {
         .scl-detail { grid-template-columns: 1fr; }
         .scl-detail-media { max-height: 40vh; }
@@ -985,6 +1116,7 @@ window.__ModuleLoader__.load({
       @media (max-width: 820px) {
         .scl-workbench { grid-template-columns: 1fr; }
         .scl-preview { min-height: 300px; }
+        .scl-render-preview { min-height: 300px; }
       }
       @media (max-width: 620px) {
         .scl-shell { padding: 22px 18px 54px; }
@@ -1078,6 +1210,25 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function normalizeRender(raw) {
+      if (!raw || typeof raw !== 'object' || typeof raw.imageId !== 'string') return null
+      return {
+        id: typeof raw.id === 'string' ? raw.id : uid('render'),
+        imageId: raw.imageId,
+        prompt: typeof raw.prompt === 'string' ? raw.prompt : '',
+        characterId: typeof raw.characterId === 'string' ? raw.characterId : null,
+        characterName: typeof raw.characterName === 'string' ? raw.characterName : '',
+        sourceType: ['character', 'upload', 'none'].includes(raw.sourceType) ? raw.sourceType : 'none',
+        referenceImageId: typeof raw.referenceImageId === 'string' ? raw.referenceImageId : null,
+        assetIds: Array.isArray(raw.assetIds) ? raw.assetIds.filter((id) => typeof id === 'string') : [],
+        assetLabels: Array.isArray(raw.assetLabels) ? raw.assetLabels.filter((label) => typeof label === 'string') : [],
+        notes: typeof raw.notes === 'string' ? raw.notes : '',
+        width: Number.isFinite(raw.width) ? raw.width : 0,
+        height: Number.isFinite(raw.height) ? raw.height : 0,
+        createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : now(),
+      }
+    }
+
     function normalizeStore(value) {
       const characters = Array.isArray(value?.characters)
         ? value.characters.map((raw) => {
@@ -1104,7 +1255,10 @@ window.__ModuleLoader__.load({
             }
           }).filter(Boolean)
         : []
-      return { schemaVersion: 3, characters }
+      const renders = Array.isArray(value?.renders)
+        ? value.renders.map(normalizeRender).filter(Boolean)
+        : []
+      return { schemaVersion: 3, characters, renders }
     }
 
     async function fetchClipboardPng(src) {
@@ -2037,8 +2191,480 @@ window.__ModuleLoader__.load({
       }
     }
 
+    class RenderBoundary extends React.Component {
+      constructor(props) {
+        super(props)
+        this.state = { error: null }
+      }
+      static getDerivedStateFromError(error) {
+        return { error }
+      }
+      componentDidCatch(error, info) {
+        console.error('Character Lab render page error:', error, info)
+      }
+      render() {
+        if (!this.state.error) return this.props.children
+        return h('div', { className: 'scl-empty' },
+          h('div', null,
+            h('h2', null, '角色图加载失败'),
+            h('p', null, String(this.state.error?.message || this.state.error || '未知错误')),
+          ),
+          h('div', { className: 'scl-actions' },
+            h('button', {
+              type: 'button',
+              className: 'scl-btn',
+              onClick: () => window.location.reload(),
+            }, '刷新页面'),
+          ),
+        )
+      }
+    }
+
     function LabRoot() {
       return h(PanelBoundary, null, h(LabPage))
+    }
+
+    function RenderPage({ characters, renders, onAddRender, onDeleteRender, notify, active }) {
+      const [assetData, setAssetData] = useState(null)
+      const [assetsLoading, setAssetsLoading] = useState(false)
+      const [assetsError, setAssetsError] = useState('')
+      const [characterId, setCharacterId] = useState(null)
+      const [uploadId, setUploadId] = useState(null)
+      const [sourceMode, setSourceMode] = useState('character')
+      const [selected, setSelected] = useState({ hair: null, outfit: null, pose: null })
+      const [notes, setNotes] = useState('')
+      const [generating, setGenerating] = useState(false)
+      const [uploading, setUploading] = useState(false)
+      const [dragging, setDragging] = useState(false)
+      const [activeRenderId, setActiveRenderId] = useState(null)
+      const [previewImage, setPreviewImage] = useState(null)
+      const fileInput = useRef(null)
+
+      const loadAssets = async () => {
+        setAssetsLoading(true)
+        setAssetsError('')
+        try {
+          const response = await fetch(API + '/assets', {
+            credentials: 'same-origin',
+            headers: { accept: 'application/json' },
+          })
+          if (!response.ok) throw new Error('无法读取素材库（HTTP ' + response.status + '）')
+          const payload = await response.json()
+          setAssetData(payload.types || {})
+        } catch (error) {
+          setAssetsError(error.message || '无法读取素材库')
+        } finally {
+          setAssetsLoading(false)
+        }
+      }
+
+      useEffect(() => {
+        if (active) loadAssets()
+      }, [active])
+
+      const characterOptions = characters.filter((character) => character.card?.imageId || character.referenceImageId)
+      const selectedCharacter = characterOptions.find((character) => character.id === characterId) || null
+      const referenceId = selectedCharacter
+        ? (selectedCharacter.card?.imageId || selectedCharacter.referenceImageId || null)
+        : uploadId
+      const referenceLabel = selectedCharacter
+        ? '角色卡 · ' + (selectedCharacter.profile?.name || '未命名')
+        : uploadId
+          ? '上传图片'
+          : '未选择'
+      const assetItems = (type) => assetData?.[type]?.items || []
+      const selectedEntry = (type) => assetItems(type).find((item) => item.id === selected[type]) || null
+      const selectedCount = ['hair', 'outfit', 'pose'].filter((type) => selectedEntry(type)).length
+      const activeRender = (renders || []).find((render) => render.id === activeRenderId) || (renders || [])[0] || null
+      const activeUrl = activeRender ? imageUrl(activeRender.imageId) : ''
+
+      const chooseCharacter = (character) => {
+        if (characterId === character.id) {
+          setCharacterId(null)
+          return
+        }
+        if (uploadId) {
+          deleteLibraryImage(uploadId).catch(() => {})
+          setUploadId(null)
+        }
+        setCharacterId(character.id)
+        setSourceMode('character')
+      }
+
+      const acceptFile = async (file) => {
+        if (!file || generating || uploading) return
+        const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
+        if (!looksLikeImage) {
+          notify('请选择 PNG、JPG 或 WebP 图片')
+          return
+        }
+        if (file.size > 20 * 1024 * 1024) {
+          notify('图片不能超过 20 MB')
+          return
+        }
+        setUploading(true)
+        try {
+          const imageId = uid('img')
+          await putLibraryImage(imageId, file)
+          if (uploadId) deleteLibraryImage(uploadId).catch(() => {})
+          setUploadId(imageId)
+          setCharacterId(null)
+          setSourceMode('upload')
+          notify('图片已上传')
+        } catch (error) {
+          notify('图片上传失败：' + (error.message || '未知错误'), 5000)
+        } finally {
+          setUploading(false)
+        }
+      }
+
+      const clearReference = () => {
+        if (uploadId) deleteLibraryImage(uploadId).catch(() => {})
+        setUploadId(null)
+        setCharacterId(null)
+        notify('已清除参考')
+      }
+
+      const toggleAsset = (type, id) => {
+        setSelected((prev) => ({ ...prev, [type]: prev[type] === id ? null : id }))
+      }
+
+      const generate = async () => {
+        if (generating || uploading) return
+        const assets = {
+          hair: selectedEntry('hair'),
+          outfit: selectedEntry('outfit'),
+          pose: selectedEntry('pose'),
+        }
+        const prompt = prompts.buildRenderPrompt({
+          hasReference: Boolean(referenceId),
+          character: selectedCharacter?.profile || null,
+          assets,
+          notes: notes.trim(),
+        })
+        setGenerating(true)
+        notify('Codex 正在生成角色图…', 8000)
+        try {
+          const response = await fetch(API + '/render', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', accept: 'image/png, image/jpeg, image/webp, application/json' },
+            body: JSON.stringify({ prompt, referenceImageId: referenceId || '' }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '角色图生成失败'))
+          const blob = await response.blob()
+          let width = 0
+          let height = 0
+          try {
+            const bitmap = await createImageBitmap(blob)
+            width = bitmap.width
+            height = bitmap.height
+            bitmap.close()
+          } catch (error) {}
+          const imageId = uid('img')
+          await putLibraryImage(imageId, blob)
+          const assetIds = []
+          const assetLabels = []
+          for (const type of ['hair', 'outfit', 'pose']) {
+            if (assets[type]) {
+              assetIds.push(assets[type].id)
+              assetLabels.push(assets[type].name || type)
+            }
+          }
+          const render = {
+            id: uid('render'),
+            imageId,
+            prompt,
+            characterId: selectedCharacter?.id || null,
+            characterName: selectedCharacter?.profile?.name || '',
+            sourceType: selectedCharacter ? 'character' : uploadId ? 'upload' : 'none',
+            referenceImageId: referenceId || null,
+            assetIds,
+            assetLabels,
+            notes: notes.trim(),
+            width,
+            height,
+            createdAt: now(),
+          }
+          onAddRender(render)
+          setActiveRenderId(render.id)
+          notify('角色图已生成', 4200)
+        } catch (error) {
+          notify('生成失败：' + (error.message || '未知错误'), 6000)
+        } finally {
+          setGenerating(false)
+        }
+      }
+
+      const removeRender = (render) => {
+        if (!window.confirm('删除这张角色图？')) return
+        onDeleteRender(render)
+      }
+
+      const copyActive = () => {
+        if (activeUrl) copyImage(activeUrl, notify)
+      }
+
+      const downloadActive = () => {
+        if (!activeRender) return
+        const safeName = (activeRender.characterName || 'character-image').replace(/[\\/:*?"<>|\s]+/g, '-')
+        downloadImage(activeUrl, safeName + '-render.png')
+      }
+
+      const dropZone = h('button', {
+        type: 'button',
+        className: 'scl-drop' + (dragging ? ' dragging' : ''),
+        disabled: uploading || generating,
+        onClick: () => fileInput.current?.click(),
+        onDragOver: (e) => { e.preventDefault(); setDragging(true) },
+        onDragLeave: () => setDragging(false),
+        onDrop: (e) => {
+          e.preventDefault()
+          setDragging(false)
+          acceptFile(e.dataTransfer?.files?.[0])
+        },
+      },
+        h('strong', null, uploading ? '图片上传中…' : '上传图片'),
+        h('span', null, '拖入图片，或点击选择'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
+      )
+
+      const renderAssetStrip = (type) => {
+        const items = assetItems(type)
+        const chosen = selectedEntry(type)
+        return h('div', { className: 'scl-asset-pick', key: type },
+          h('div', { className: 'scl-asset-pick-head' },
+            h('strong', null, assetTypeLabel(type)),
+            chosen
+              ? h('button', {
+                  type: 'button',
+                  className: 'scl-text-btn',
+                  disabled: generating,
+                  onClick: () => toggleAsset(type, chosen.id),
+                }, '清除')
+              : null,
+          ),
+          assetsLoading
+            ? h('p', { className: 'scl-hint' }, '读取中…')
+            : items.length
+              ? h('div', { className: 'scl-asset-strip' },
+                  ...items.map((item) => {
+                    const src = item.thumb
+                      ? API + '/assets/' + type + '/thumb/' + item.id
+                      : API + '/assets/' + type + '/image/' + item.id
+                    return h('button', {
+                      key: item.id,
+                      type: 'button',
+                      className: 'scl-pick-item' + (selected[type] === item.id ? ' active' : ''),
+                      title: item.name || '素材',
+                      disabled: generating,
+                      onClick: () => toggleAsset(type, item.id),
+                    },
+                      h('img', { src, alt: item.name || '素材', loading: 'lazy' }),
+                      h('span', null, item.name || '未命名'),
+                    )
+                  }),
+                )
+              : h('p', { className: 'scl-hint' }, '素材库暂无' + assetTypeLabel(type) + '。'),
+        )
+      }
+
+      return h('div', { className: 'scl-render-page' },
+        h('div', { className: 'scl-workbench' },
+          h('div', { className: 'scl-col' },
+            h('section', { className: 'scl-panel' },
+              h('div', { className: 'scl-panel-head' },
+                h('div', null,
+                  h('h2', null, '角色参考'),
+                  h('p', null, '选角色卡或上传图片；不选也可以生成。'),
+                ),
+                h('span', { className: 'scl-badge' }, '可选'),
+              ),
+              h('div', { className: 'scl-mode-tabs' },
+                h('button', {
+                  type: 'button',
+                  className: 'scl-mode-tab' + (sourceMode === 'character' ? ' active' : ''),
+                  disabled: generating,
+                  onClick: () => setSourceMode('character'),
+                }, '选择角色卡'),
+                h('button', {
+                  type: 'button',
+                  className: 'scl-mode-tab' + (sourceMode === 'upload' ? ' active' : ''),
+                  disabled: generating,
+                  onClick: () => setSourceMode('upload'),
+                }, '上传图片'),
+              ),
+              sourceMode === 'character'
+                ? (characterOptions.length
+                    ? h('div', { className: 'scl-source-chars' },
+                        ...characterOptions.map((character) => {
+                          const src = imageUrl(character.card?.imageId || character.referenceImageId)
+                          return h('button', {
+                            key: character.id,
+                            type: 'button',
+                            className: 'scl-source-char' + (characterId === character.id ? ' active' : ''),
+                            disabled: generating,
+                            onClick: () => chooseCharacter(character),
+                          },
+                            h('img', { src, alt: character.profile?.name || '角色卡', loading: 'lazy' }),
+                            h('span', null, character.profile?.name || '未命名'),
+                          )
+                        }),
+                      )
+                    : h('p', { className: 'scl-hint' }, '角色库里还没有可用的卡；也可以直接上传一张图片。'))
+                : (uploadId
+                    ? h('div', { className: 'scl-render-upload' },
+                        h(ImageTrigger, {
+                          src: imageUrl(uploadId),
+                          alt: '上传图片',
+                          onPreview: setPreviewImage,
+                        }),
+                        h('div', { className: 'scl-actions' },
+                          h(Btn, { onClick: () => fileInput.current?.click(), disabled: uploading || generating }, '更换'),
+                          h(Btn, { onClick: clearReference, disabled: uploading || generating }, '移除'),
+                        ),
+                      )
+                    : dropZone),
+              h('input', {
+                ref: fileInput,
+                type: 'file',
+                className: 'scl-render-file',
+                accept: 'image/png,image/jpeg,image/webp',
+                style: { display: 'none' },
+                onChange: (e) => {
+                  acceptFile(e.target.files?.[0])
+                  e.target.value = ''
+                },
+              }),
+              h('div', { className: 'scl-source-current' },
+                h('span', null, '当前参考：' + referenceLabel),
+                referenceId || uploadId
+                  ? h('button', { type: 'button', className: 'scl-text-btn', disabled: generating, onClick: clearReference }, '清除参考')
+                  : null,
+              ),
+              referenceId
+                ? h('p', { className: 'scl-hint' }, '生成时保持同一张脸、肤色、身高和体型；不复制参考图的排版和服装。')
+                : h('p', { className: 'scl-hint' }, '不选角色卡也可以生成；会按素材和文字生成一位原创成年角色。'),
+            ),
+            h('section', { className: 'scl-panel' },
+              h('div', { className: 'scl-panel-head' },
+                h('div', null,
+                  h('h2', null, '素材'),
+                  h('p', null, '发型 / 服装 / 姿势各选一个；只选一个也可以。'),
+                ),
+                h('span', { className: 'scl-badge' }, selectedCount ? '已选 ' + selectedCount : '可选'),
+              ),
+              assetsError
+                ? h('div', { className: 'scl-assets-error' },
+                    h('p', { className: 'scl-hint' }, assetsError),
+                    h(Btn, { onClick: loadAssets }, '重试'),
+                  )
+                : h('div', null,
+                    renderAssetStrip('hair'),
+                    renderAssetStrip('outfit'),
+                    renderAssetStrip('pose'),
+                  ),
+            ),
+            h('section', { className: 'scl-panel' },
+              h('div', { className: 'scl-panel-head' },
+                h('div', null,
+                  h('h2', null, '其他信息'),
+                  h('p', null, '场景、光线、表情、风格等；选填。'),
+                ),
+              ),
+              h('textarea', {
+                className: 'scl-render-notes',
+                value: notes,
+                placeholder: '例如：傍晚的河堤，穿深色外套，表情放松，电影感。',
+                spellCheck: false,
+                disabled: generating,
+                onChange: (e) => setNotes(e.target.value),
+              }),
+            ),
+          ),
+          h('div', { className: 'scl-col' },
+            h('section', { className: 'scl-panel' },
+              h('div', { className: 'scl-panel-head' },
+                h('div', null,
+                  h('h2', null, '角色图'),
+                  h('p', null, activeRender
+                    ? (activeRender.characterName || '未命名') + ' · ' + formatTime(activeRender.createdAt)
+                    : '生成后可复制或下载。'),
+                ),
+                h('div', { className: 'scl-actions' },
+                  h('button', {
+                    type: 'button',
+                    className: 'scl-generate scl-generate-inline',
+                    disabled: generating || uploading,
+                    onClick: generate,
+                  }, generating ? '生成中…' : '生成角色图'),
+                  h(IconBtn, {
+                    label: '复制图片',
+                    icon: 'copy',
+                    disabled: !activeRender || generating,
+                    onClick: copyActive,
+                  }),
+                  h(IconBtn, {
+                    label: '下载图片',
+                    icon: 'download',
+                    disabled: !activeRender || generating,
+                    onClick: downloadActive,
+                  }),
+                ),
+              ),
+              h('div', { className: 'scl-render-preview' },
+                generating
+                  ? h('div', { className: 'scl-preview-empty' },
+                      h('b', null, 'GENERATING'),
+                      h('p', null, 'Codex 正在生成角色图…'),
+                      h('p', null, '通常需要 30–90 秒，请不要关闭页面。'),
+                    )
+                  : activeRender
+                    ? h(ImageTrigger, {
+                        src: activeUrl,
+                        alt: (activeRender.characterName || '角色图') + '角色图',
+                        onPreview: setPreviewImage,
+                      })
+                    : h('div', { className: 'scl-preview-empty' },
+                        h('b', null, 'CHARACTER IMAGE'),
+                        h('p', null, '选角色卡或上传图片，配上素材和文字，点「生成角色图」。'),
+                      ),
+              ),
+              h('p', { className: 'scl-hint' }, '角色卡、素材都不是必选；只填其他信息也能生成。'),
+            ),
+            renders && renders.length
+              ? h('section', { className: 'scl-history' },
+                  h('div', { className: 'scl-history-head' },
+                    h('h2', null, '最近生成'),
+                    h('span', null, renders.length + ' 张'),
+                  ),
+                  h('div', { className: 'scl-render-grid' },
+                    ...renders.slice(0, 8).map((render) => h('div', {
+                      key: render.id,
+                      className: 'scl-render-item' + (activeRender?.id === render.id ? ' active' : ''),
+                    },
+                      h('button', {
+                        type: 'button',
+                        className: 'scl-render-thumb',
+                        onClick: () => setActiveRenderId(render.id),
+                      }, h('img', {
+                        src: imageUrl(render.imageId),
+                        alt: (render.characterName || '角色图') + '角色图',
+                        loading: 'lazy',
+                      })),
+                      h('button', {
+                        type: 'button',
+                        className: 'scl-render-delete',
+                        onClick: () => removeRender(render),
+                      }, '删除'),
+                    )),
+                  ),
+                )
+              : null,
+          ),
+        ),
+        previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),
+      )
     }
 
     function CharacterListItem({ character, onOpen, onDelete }) {
@@ -2160,6 +2786,7 @@ window.__ModuleLoader__.load({
       const characters = store
         ? [...store.characters].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
         : []
+      const renders = store?.renders || []
       const charQueryText = charQuery.trim().toLowerCase()
       const filteredCharacters = charQueryText
         ? characters.filter((character) => [
@@ -2483,6 +3110,19 @@ window.__ModuleLoader__.load({
         h('span', null, '拖入图片，或点击选择'),
         h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
       )
+
+      const addRender = (render) => {
+        setStore((prev) => ({ ...prev, renders: [render, ...(prev.renders || [])] }))
+      }
+
+      const deleteRender = async (render) => {
+        setStore((prev) => ({ ...prev, renders: (prev.renders || []).filter((item) => item.id !== render.id) }))
+        const used = store.characters.some((character) => (
+          character.referenceImageId === render.imageId || character.card?.imageId === render.imageId
+        )) || (store.renders || []).some((item) => item.id !== render.id && item.imageId === render.imageId)
+        if (!used) await discardImage(render.imageId)
+        notify('角色图已删除')
+      }
 
       const renderList = () => h('div', null,
         h('div', { className: 'scl-list-toolbar' },
@@ -2828,18 +3468,22 @@ window.__ModuleLoader__.load({
             h('span', { className: 'scl-brand' },
               tab === 'card'
                 ? (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + characters.length + ' CHARACTERS'
-                : assetCount + ' ASSETS',
+                : tab === 'assets'
+                  ? assetCount + ' ASSETS'
+                  : (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + renders.length + ' RENDERS',
             ),
           ),
           h('div', { className: 'scl-page-head' },
             h('div', null,
               h('div', { className: 'scl-kicker' }, 'Character Lab'),
-              h('h1', null, tab === 'assets' ? '素材库' : isEditor ? '角色卡' : '角色'),
+              h('h1', null, tab === 'assets' ? '素材库' : tab === 'render' ? '角色图' : isEditor ? '角色卡' : '角色'),
               h('p', null, tab === 'assets'
                 ? '把一张参考图拆成发型、服装和姿势，生成白底素材图入库。'
-                : isEditor
-                  ? '第 ' + step + ' 步 · ' + (step === 1 ? '设置参考图' : '基本信息与生成')
-                  : '整理和管理你的角色卡。'),
+                : tab === 'render'
+                  ? '选角色卡或上传图片，配上素材，生成一张新的角色图。'
+                  : isEditor
+                    ? '第 ' + step + ' 步 · ' + (step === 1 ? '设置参考图' : '基本信息与生成')
+                    : '整理和管理你的角色卡。'),
             ),
             h('nav', { className: 'scl-tabs', 'aria-label': '实验室页面' },
               h('button', {
@@ -2852,11 +3496,26 @@ window.__ModuleLoader__.load({
                 className: 'scl-tab' + (tab === 'assets' ? ' active' : ''),
                 onClick: () => setTab('assets'),
               }, '素材库'),
+              h('button', {
+                type: 'button',
+                className: 'scl-tab' + (tab === 'render' ? ' active' : ''),
+                onClick: () => setTab('render'),
+              }, '角色图'),
             ),
           ),
           tab === 'card' && (isEditor ? renderEditor() : renderList()),
           h('div', { className: 'scl-assets-page', style: { display: tab === 'assets' ? 'block' : 'none' } },
             h(AssetBoundary, null, h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets' })),
+          ),
+          h('div', { className: 'scl-render-page-wrap', style: { display: tab === 'render' ? 'block' : 'none' } },
+            h(RenderBoundary, null, h(RenderPage, {
+              characters,
+              renders,
+              onAddRender: addRender,
+              onDeleteRender: deleteRender,
+              notify,
+              active: tab === 'render',
+            })),
           ),
         ),
         previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),

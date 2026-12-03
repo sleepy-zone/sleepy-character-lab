@@ -29,6 +29,7 @@ import {
   buildProfileCompletePrompt,
   buildReferenceCodexInstruction,
   buildReferencePrompt,
+  buildRenderCodexInstruction,
   profileFromTemplate,
 } from './prompts.js'
 
@@ -58,6 +59,7 @@ let analyzing = false
 let generatingAsset = false
 let completingProfile = false
 let generatingReference = false
+let rendering = false
 
 function expandHome(value) {
   if (value === '~') return os.homedir()
@@ -195,6 +197,30 @@ function normalizeCharacter(raw) {
   }
 }
 
+function normalizeRender(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  if (typeof raw.imageId !== 'string' || !ID_PATTERN.test(raw.imageId)) return null
+  return {
+    id: typeof raw.id === 'string' && ID_PATTERN.test(raw.id)
+      ? raw.id
+      : 'render_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
+    imageId: raw.imageId,
+    prompt: text(raw.prompt, 8000),
+    characterId: typeof raw.characterId === 'string' && ID_PATTERN.test(raw.characterId) ? raw.characterId : null,
+    characterName: text(raw.characterName, 120).trim(),
+    sourceType: ['character', 'upload', 'none'].includes(raw.sourceType) ? raw.sourceType : 'none',
+    referenceImageId: typeof raw.referenceImageId === 'string' && ID_PATTERN.test(raw.referenceImageId)
+      ? raw.referenceImageId
+      : null,
+    assetIds: readStringArray(raw.assetIds, 10, 100),
+    assetLabels: readStringArray(raw.assetLabels, 10, 80),
+    notes: text(raw.notes, 2000).trim(),
+    width: Number.isFinite(raw.width) ? raw.width : 0,
+    height: Number.isFinite(raw.height) ? raw.height : 0,
+    createdAt: text(raw.createdAt, 40) || new Date().toISOString(),
+  }
+}
+
 function blankStoreV2() {
   return {
     schemaVersion: 2,
@@ -207,6 +233,7 @@ function blankStore() {
   return {
     schemaVersion: 3,
     characters: [],
+    renders: [],
   }
 }
 
@@ -223,9 +250,19 @@ function normalizeStore(value) {
       characters.push(character)
     }
   }
+  const renders = []
+  const seenRenders = new Set()
+  for (const raw of Array.isArray(value.renders) ? value.renders : []) {
+    const render = normalizeRender(raw)
+    if (render && !seenRenders.has(render.id)) {
+      seenRenders.add(render.id)
+      renders.push(render)
+    }
+  }
   return {
     schemaVersion: 3,
     characters,
+    renders,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -327,7 +364,7 @@ async function migrateV2(value) {
     }
   }
 
-  return { schemaVersion: 3, characters, updatedAt: new Date().toISOString(), migrated: true }
+  return { schemaVersion: 3, characters, renders: [], updatedAt: new Date().toISOString(), migrated: true }
 }
 
 async function readLibrary() {
@@ -1347,6 +1384,7 @@ export function apply(ctx, config) {
               generatingAsset,
               completingProfile,
               generatingReference,
+              rendering,
               libraryDir: libraryDir(),
               assetsDir: assetsRoot(),
               command: await resolveCodexCommand(),
@@ -1451,6 +1489,44 @@ export function apply(ctx, config) {
               })
             } finally {
               generating = false
+            }
+            return
+          }
+          if (req.method === 'POST' && sub === '/render') {
+            if (rendering) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个角色图生成任务在运行' } })
+            const body = await readJson(req, 64 * 1024)
+            const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
+            if (!prompt) return sendJson(res, 400, { error: { code: 'missing-prompt', message: '缺少提示词' } })
+            if (prompt.length > MAX_PROMPT) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词过长' } })
+            const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
+            let reference = null
+            if (referenceImageId) {
+              if (!ID_PATTERN.test(referenceImageId)) {
+                return sendJson(res, 400, { error: { code: 'invalid-reference', message: '参考图 ID 不合法' } })
+              }
+              reference = await existingImageFile(referenceImageId)
+              if (!reference) return sendJson(res, 404, { error: { code: 'reference-not-found', message: '参考图不存在，请重新上传' } })
+            }
+            rendering = true
+            try {
+              const image = await generateImageBytes(buildRenderCodexInstruction(prompt), reference)
+              res.writeHead(200, {
+                'content-type': image.mime,
+                'cache-control': 'no-store',
+                'content-length': image.bytes.length,
+              })
+              res.end(image.bytes)
+            } catch (error) {
+              const status = typeof error?.status === 'number' ? error.status : 502
+              sendJson(res, status, {
+                error: {
+                  code: 'render-failed',
+                  message: error?.message || '角色图生成失败',
+                  detail: typeof error?.output === 'string' ? error.output.slice(-1200) : undefined,
+                },
+              })
+            } finally {
+              rendering = false
             }
             return
           }

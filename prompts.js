@@ -290,3 +290,48 @@ export function buildProfileCompletePrompt(profile = {}, referencePrompt = '') {
     ...lines,
   ].join('\n')
 }
+
+// ---------------------------------------------------------------------------
+// 角色图：角色参考 + 素材组合 + 其他信息
+// ---------------------------------------------------------------------------
+
+export function buildRenderPrompt({ hasReference = false, character = null, assets = {}, notes = '' } = {}) {
+  const lines = [
+    '生成一张新的角色图，不是角色卡。不要卡面排版、九宫格、多视图、文字标签、身高尺或边框。',
+    '3:4 竖版，目标 4K；单人，全身或七分身，主体清晰。',
+    hasReference
+      ? '附件是角色身份参考（角色卡或用户上传的图）：保持同一张脸、同一骨相、同一肤色、同一身高和体型；可以沿用参考图的基础发型。不要复制参考图的排版、文字、背景、服装或多视图。'
+      : '没有身份参考：根据下面的素材和文字，生成一位原创成年角色；自行统一脸、发型、肤色、身高和体型。',
+    '所有角色均为成年人；服装完整、非暴露、非性化；不要内衣、泳装、裸露或性化姿势。',
+  ]
+  if (character) {
+    const profile = [character.name, character.age, character.region, character.height, character.occupation, character.personality]
+      .map((value) => text(value))
+      .filter(Boolean)
+    if (profile.length) lines.push('角色资料：' + profile.join('；'))
+  }
+  if (assets.hair) lines.push('发型：' + [assets.hair.desc, assets.hair.prompt].filter(Boolean).join('；'))
+  if (assets.outfit) lines.push('服装：' + [assets.outfit.desc, assets.outfit.prompt].filter(Boolean).join('；'))
+  else lines.push('服装：如果没有指定服装，给角色穿一套简洁、日常、非暴露的服装（例如米色针织衫、长裤和便鞋），不要保持运动内衣。')
+  if (assets.pose) lines.push('姿势与机位：' + [assets.pose.desc, assets.pose.prompt].filter(Boolean).join('；'))
+  else lines.push('姿势与机位：自然站姿或放松的三分之四站姿，全身或七分身可见。')
+  if (text(notes)) lines.push('其他信息：' + text(notes))
+  lines.push('场景与光线：默认简洁自然环境、柔和自然光、真实摄影质感；其他信息指定场景或风格时以其为准。')
+  lines.push('不要文字、水印、logo、品牌标志、签名、第二个人、重复人物、错误手指或多余肢体。')
+  return lines.join('\n')
+}
+
+export function buildRenderCodexInstruction(prompt) {
+  return [
+    'You are an image generation worker.',
+    'Use the image generation tool exactly once to produce one image.',
+    'Do not use shell commands, file editing, browser tools, or any other tool.',
+    'Do not ask questions. Do not explain.',
+    'After generating the image, reply with only the absolute path of the generated image.',
+    'If a reference image is attached, preserve the same person: face, bone structure, hair base, skin tone, body shape, and proportions. Do not copy its layout, text, background, clothing, or multiple views. If no reference is attached, create an original adult character.',
+    'The character must be an adult, fully clothed, and non-sexualized.',
+    '',
+    'Image prompt:',
+    prompt,
+  ].join('\n')
+}
