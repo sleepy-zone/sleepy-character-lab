@@ -1,11 +1,11 @@
-# SleepyZone Character Lab — 设计文档
+# SleepyZone Character Foundry — 设计文档
 
-- 状态：v7.5 — 角色列表 + 两步创建 + 素材库 + 角色图
+- 状态：v7.6 — 角色列表 + 两步创建 + 素材库 + 角色图
 - 日期：2026-12-02
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 插件目录：`/Users/zhaojizong/Developer/creation/sleepy-character-lab`
 - 面板 ID：`character-lab`
-- 侧边栏：`角色实验室` / `Character Lab`
+- 侧边栏：`角色铸造所` / `Character Foundry`
 
 ---
 
@@ -47,7 +47,7 @@
 ### 2.1 角色列表
 
 ```text
-打开「角色实验室」
+打开「角色铸造所」
 → 角色列表（封面、姓名、年龄 / 地区 / 职业、草稿状态）
 → 搜索 / 新建 / 打开 / 删除
 ```
