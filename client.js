@@ -1281,31 +1281,84 @@ window.__ModuleLoader__.load({
       })
     }
 
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(reader.error || new Error('读取图片失败'))
+        reader.readAsDataURL(blob)
+      })
+    }
+
+    async function copyImageFallback(src) {
+      const png = await fetchClipboardPng(src)
+      const dataUrl = await blobToDataUrl(png)
+      const holder = document.createElement('div')
+      holder.contentEditable = 'true'
+      holder.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;'
+      const image = document.createElement('img')
+      image.src = dataUrl
+      holder.appendChild(image)
+      document.body.appendChild(holder)
+      const range = document.createRange()
+      range.selectNodeContents(holder)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      let copied = false
+      try {
+        copied = document.execCommand('copy')
+      } finally {
+        selection.removeAllRanges()
+        holder.remove()
+      }
+      if (!copied) throw new Error('复制失败')
+    }
+
     async function copyImage(src, notify) {
-      if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function') {
-        notify('当前环境不支持复制图片')
-        return
+      if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
+        try {
+          // Hand off the fetch promise while the click still grants clipboard access.
+          const png = fetchClipboardPng(src)
+          await Promise.all([
+            png,
+            Promise.resolve().then(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])),
+          ])
+          notify('已复制图片')
+          return
+        } catch (error) {
+          // Fall through to the richer clipboard fallback.
+        }
       }
       try {
-        // Hand off the fetch promise while the click still grants clipboard access.
-        const png = fetchClipboardPng(src)
-        await Promise.all([
-          png,
-          Promise.resolve().then(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])),
-        ])
+        await copyImageFallback(src)
         notify('已复制图片')
       } catch (error) {
-        notify('复制图片失败，请重试')
+        notify('复制图片失败，请改用下载')
       }
     }
 
-    function downloadImage(src, filename) {
-      const anchor = document.createElement('a')
-      anchor.href = src
-      anchor.download = filename
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
+    async function downloadImage(src, filename) {
+      try {
+        const response = await fetch(src, { credentials: 'same-origin' })
+        if (!response.ok) throw new Error('图片读取失败')
+        const blob = await response.blob()
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = filename
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 5000)
+      } catch (error) {
+        const anchor = document.createElement('a')
+        anchor.href = src
+        anchor.download = filename
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+      }
     }
 
     async function makeThumbnail(src) {
@@ -2402,13 +2455,21 @@ window.__ModuleLoader__.load({
       }
 
       const copyActive = () => {
-        if (activeUrl) copyImage(activeUrl, notify)
+        if (!activeUrl) {
+          notify(generating ? '正在生成，完成后可以复制' : '还没有生成角色图')
+          return
+        }
+        copyImage(activeUrl, notify)
       }
 
       const downloadActive = () => {
-        if (!activeRender) return
+        if (!activeRender) {
+          notify(generating ? '正在生成，完成后可以下载' : '还没有生成角色图')
+          return
+        }
         const safeName = (activeRender.characterName || 'character-image').replace(/[\\/:*?"<>|\s]+/g, '-')
         downloadImage(activeUrl, safeName + '-render.png')
+        notify('已开始下载')
       }
 
       const dropZone = h('button', {
@@ -2601,13 +2662,11 @@ window.__ModuleLoader__.load({
                   h(IconBtn, {
                     label: '复制图片',
                     icon: 'copy',
-                    disabled: !activeRender || generating,
                     onClick: copyActive,
                   }),
                   h(IconBtn, {
                     label: '下载图片',
                     icon: 'download',
-                    disabled: !activeRender || generating,
                     onClick: downloadActive,
                   }),
                 ),
@@ -3084,13 +3143,21 @@ window.__ModuleLoader__.load({
       }
 
       const copyCard = () => {
-        if (cardUrl) copyImage(cardUrl, notify)
+        if (!cardUrl) {
+          notify(generating ? '正在生成，完成后可以复制' : '还没有角色卡')
+          return
+        }
+        copyImage(cardUrl, notify)
       }
 
       const downloadCard = () => {
-        if (!card) return
+        if (!card) {
+          notify(generating ? '正在生成，完成后可以下载' : '还没有角色卡')
+          return
+        }
         const safeName = (selected?.profile?.name || 'character-card').replace(/[\\/:*?"<>|\s]+/g, '-')
         downloadImage(cardUrl, safeName + '-character-card.png')
+        notify('已开始下载')
       }
 
       const dropZone = h('button', {
@@ -3366,13 +3433,11 @@ window.__ModuleLoader__.load({
                 h(IconBtn, {
                   label: '复制图片',
                   icon: 'copy',
-                  disabled: !card || generating,
                   onClick: copyCard,
                 }),
                 h(IconBtn, {
                   label: '下载图片',
                   icon: 'download',
-                  disabled: !card || generating,
                   onClick: downloadCard,
                 }),
               ),
