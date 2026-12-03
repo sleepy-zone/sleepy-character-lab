@@ -6,6 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
+    const CLIENT_VERSION = '2.3.3'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -44,6 +45,15 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-tertiary, #807d72);
       }
       .scl-brand b { color: var(--dsw-alias-label-primary, #26251e); }
+      .scl-version {
+        margin-left: 7px;
+        padding: 1px 5px;
+        border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
+        border-radius: 999px;
+        font-size: 8px;
+        letter-spacing: .06em;
+        color: var(--dsw-alias-label-tertiary, #807d72);
+      }
       .scl-page-head {
         display: flex;
         align-items: flex-end;
@@ -2653,6 +2663,11 @@ window.__ModuleLoader__.load({
                 disabled: generating,
                 onChange: (e) => setNotes(e.target.value),
               }),
+              h('button', {
+                type: 'button',
+                className: 'scl-generate',
+                onClick: generate,
+              }, generating ? '生成中…' : uploading ? '上传中…' : '生成角色图'),
             ),
           ),
           h('div', { className: 'scl-col' },
@@ -3540,7 +3555,11 @@ window.__ModuleLoader__.load({
         h('style', null, CSS),
         h('div', { className: 'scl-shell' },
           h('header', { className: 'scl-topbar' },
-            h('div', { className: 'scl-brand' }, h('b', null, 'SleepyZone'), ' / Character Lab'),
+            h('div', { className: 'scl-brand' },
+              h('b', null, 'SleepyZone'),
+              ' / Character Lab',
+              h('span', { className: 'scl-version' }, 'v' + CLIENT_VERSION),
+            ),
             h('span', { className: 'scl-brand' },
               tab === 'card'
                 ? (saveState === 'error' ? '保存失败' : saveState === 'saving' ? '保存中…' : '已保存') + ' · ' + characters.length + ' CHARACTERS'
