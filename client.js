@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.6.1'
+    const CLIENT_VERSION = '2.6.2'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -2038,7 +2038,7 @@ window.__ModuleLoader__.load({
                   className: 'scl-generate',
                   disabled: busy || !refId || state === 'generating',
                   onClick: () => generateType(type),
-                }, state === 'generating' ? '生成中…' : state === 'error' ? '重试' : '生成素材图'),
+                }, state === 'error' ? '重试' : '生成素材图'),
                 errors[type] ? h('p', { className: 'scl-error' }, errors[type]) : null,
               ),
         )
@@ -2164,7 +2164,7 @@ window.__ModuleLoader__.load({
                               className: 'scl-generate scl-generate-inline',
                               disabled: busy,
                               onClick: generateSelected,
-                            }, generatingAll ? '生成中…' : '生成选中 ' + pendingCount + ' 项')
+                            }, '生成选中 ' + pendingCount + ' 项')
                           : null,
                       ),
                       !analysis
