@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Character Studio",
-    "description": "SleepyZone Character Studio: manage characters and generate character cards, build hair, outfit, shoe, and pose asset libraries, and compose new character images from cards, assets, and notes.",
+    "description": "SleepyZone Character Studio: manage characters and generate character cards, build hair, outfit, shoe, and pose asset libraries (outfits include shoes; shoes can replace them), and compose new character images from cards, assets, and notes.",
     "detail": "docs/DETAIL.md"
   },
   "panel": "Character Studio"

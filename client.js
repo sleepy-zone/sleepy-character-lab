@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.5.0'
+    const CLIENT_VERSION = '2.6.0'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -1502,7 +1502,7 @@ window.__ModuleLoader__.load({
       return item ? item.label : type
     }
 
-    function AssetDialog({ item, onClose, onDelete, notify, linkedShoe }) {
+    function AssetDialog({ item, onClose, onDelete, notify }) {
       const dialog = useRef(null)
       useEffect(() => {
         if (!dialog.current.open) dialog.current.showModal()
@@ -1549,12 +1549,6 @@ window.__ModuleLoader__.load({
                 )
               }),
             ),
-            item.type === 'outfit'
-              ? h('div', { className: 'scl-detail-row' },
-                  h('span', null, '默认鞋履'),
-                  h('strong', null, linkedShoe?.name || (item.defaultShoeId ? '已删除' : '未设置')),
-                )
-              : null,
             item.prompt
               ? h('div', { className: 'scl-detail-prompt' },
                   h('div', { className: 'scl-detail-label' }, 'PROMPT'),
@@ -1814,33 +1808,6 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const linkOutfitShoe = async (outfit, shoe) => {
-        if (!outfit || !shoe || outfit.defaultShoeId === shoe.id) return null
-        try {
-          const response = await fetch(API + '/assets/link', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ outfitId: outfit.id, shoeId: shoe.id }),
-          })
-          if (!response.ok) throw new Error(await readApiError(response, '默认鞋履关联失败'))
-          const payload = await response.json()
-          const entry = payload.entry || { ...outfit, defaultShoeId: shoe.id }
-          setData((prev) => ({
-            ...(prev || {}),
-            outfit: {
-              ...(prev?.outfit || { schemaVersion: 1, type: 'outfit', items: [] }),
-              items: (prev?.outfit?.items || []).map((item) => item.id === entry.id ? entry : item),
-            },
-          }))
-          notify('已记录「' + (outfit.name || '服装') + '」的默认鞋履', 3600)
-          return entry
-        } catch (error) {
-          notify('默认鞋履关联失败：' + (error.message || '未知错误'), 5000)
-          return null
-        }
-      }
-
       const generateSelected = async () => {
         if (generatingAll) return
         const types = prompts.ASSET_TYPES.filter((type) => selected[type.key] && drafts?.[type.key] && status[type.key] !== 'saved')
@@ -1849,14 +1816,9 @@ window.__ModuleLoader__.load({
           return
         }
         setGeneratingAll(true)
-        const generated = {}
         for (const type of types) {
-          const entry = await generateType(type.key)
-          if (entry) generated[type.key] = entry
+          await generateType(type.key)
         }
-        const outfit = generated.outfit || (status.outfit === 'saved' ? (data?.outfit?.items || [])[0] : null)
-        const shoe = generated.shoe || (status.shoe === 'saved' ? (data?.shoe?.items || [])[0] : null)
-        if (outfit && shoe) await linkOutfitShoe(outfit, shoe)
         setGeneratingAll(false)
       }
 
@@ -2075,17 +2037,7 @@ window.__ModuleLoader__.load({
                   type: 'button',
                   className: 'scl-generate',
                   disabled: busy || !refId || state === 'generating',
-                  onClick: async () => {
-                    const entry = await generateType(type)
-                    if (!entry) return
-                    const outfit = type === 'outfit'
-                      ? entry
-                      : status.outfit === 'saved' ? (data?.outfit?.items || [])[0] : null
-                    const shoe = type === 'shoe'
-                      ? entry
-                      : status.shoe === 'saved' ? (data?.shoe?.items || [])[0] : null
-                    if (outfit && shoe) await linkOutfitShoe(outfit, shoe)
-                  },
+                  onClick: () => generateType(type),
                 }, state === 'generating' ? '生成中…' : state === 'error' ? '重试' : '生成素材图'),
                 errors[type] ? h('p', { className: 'scl-error' }, errors[type]) : null,
               ),
@@ -2233,9 +2185,6 @@ window.__ModuleLoader__.load({
         detail && h(AssetDialog, {
           key: detail.type + ':' + detail.id,
           item: detail,
-          linkedShoe: detail.type === 'outfit' && detail.defaultShoeId
-            ? (data?.shoe?.items || []).find((shoe) => shoe.id === detail.defaultShoeId) || null
-            : null,
           onClose: () => setDetail(null),
           onDelete: deleteItem,
           notify,
@@ -2390,7 +2339,6 @@ window.__ModuleLoader__.load({
       const assetItems = (type) => assetData?.[type]?.items || []
       const selectedEntry = (type) => assetItems(type).find((item) => item.id === selected[type]) || null
       const selectedCount = ['hair', 'outfit', 'shoe', 'pose'].filter((type) => selectedEntry(type)).length
-      const outfitDefaultShoeId = selectedEntry('outfit')?.defaultShoeId || null
       const activeRender = (renders || []).find((render) => render.id === activeRenderId) || (renders || [])[0] || null
       const activeUrl = activeRender ? imageUrl(activeRender.imageId) : ''
 
@@ -2442,17 +2390,6 @@ window.__ModuleLoader__.load({
       }
 
       const pickAsset = (type, id) => {
-        if (type === 'outfit') {
-          if (selected.outfit === id) {
-            setSelected((prev) => ({ ...prev, outfit: null }))
-            return
-          }
-          const outfit = assetItems('outfit').find((item) => item.id === id)
-          const defaultShoeId = outfit?.defaultShoeId
-          const defaultShoe = defaultShoeId ? assetItems('shoe').find((item) => item.id === defaultShoeId) : null
-          setSelected((prev) => ({ ...prev, outfit: id, ...(defaultShoe ? { shoe: defaultShoe.id } : {}) }))
-          return
-        }
         setSelected((prev) => ({ ...prev, [type]: prev[type] === id ? null : id }))
       }
 
@@ -2589,15 +2526,9 @@ window.__ModuleLoader__.load({
       const renderAssetStrip = (type) => {
         const items = assetItems(type)
         const chosen = selectedEntry(type)
-        const pairTag = type === 'shoe' && outfitDefaultShoeId
-          ? (selected.shoe === outfitDefaultShoeId ? '默认搭配' : selected.shoe ? '已改鞋' : null)
-          : null
         return h('div', { className: 'scl-asset-pick', key: type },
           h('div', { className: 'scl-asset-pick-head' },
-            h('div', { className: 'scl-asset-pick-title' },
-              h('strong', null, assetTypeLabel(type)),
-              pairTag ? h('span', { className: 'scl-tag' }, pairTag) : null,
-            ),
+            h('strong', null, assetTypeLabel(type)),
             chosen
               ? h('button', {
                   type: 'button',
@@ -2713,7 +2644,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'scl-panel-head' },
                 h('div', null,
                   h('h2', null, '素材'),
-                  h('p', null, '发型 / 服装 / 鞋履 / 姿势各选一个；选服装会带出默认鞋履，鞋可以单独改。'),
+                  h('p', null, '发型 / 服装 / 鞋履 / 姿势各选一个；服装自带鞋履，默认不选鞋；选鞋会替换套装的鞋。'),
                 ),
                 h('span', { className: 'scl-badge' }, selectedCount ? '已选 ' + selectedCount : '可选'),
               ),
@@ -3654,7 +3585,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'scl-kicker' }, 'CHARACTER STUDIO'),
               h('h1', null, tab === 'assets' ? '素材库' : tab === 'render' ? '角色图' : isEditor ? '角色卡' : '角色'),
               h('p', null, tab === 'assets'
-                ? '把一张参考图拆成发型、服装、鞋履和姿势，生成白底素材图入库；服装和鞋履分开存。'
+                ? '把一张参考图拆成发型、服装、鞋履和姿势，生成白底素材图入库；服装自带鞋履，鞋履另存一份用于替换。'
                 : tab === 'render'
                   ? '选角色卡或上传图片，配上素材，生成一张新的角色图。'
                   : isEditor

@@ -1146,18 +1146,6 @@ async function deleteAssetEntry(type, id) {
   if (file) await fs.unlink(file).catch(() => {})
   const thumb = resolveInside(assetsRoot(), entry.thumb)
   if (thumb) await fs.unlink(thumb).catch(() => {})
-  if (type === 'shoe') {
-    const outfits = await readAssetIndex('outfit')
-    let changed = false
-    for (const outfit of outfits.items) {
-      if (outfit.defaultShoeId === id) {
-        delete outfit.defaultShoeId
-        outfit.updatedAt = new Date().toISOString()
-        changed = true
-      }
-    }
-    if (changed) await writeAssetIndex('outfit', outfits.items)
-  }
   return entry
 }
 
@@ -1268,22 +1256,6 @@ async function handleAssetRoute(req, res, sub) {
     } finally {
       generatingAsset = false
     }
-  }
-
-  if (sub === '/assets/link' && req.method === 'POST') {
-    const body = await readJson(req, 16 * 1024)
-    const outfitId = readString(body.outfitId, 100)
-    const shoeId = readString(body.shoeId, 100)
-    if (!ID_PATTERN.test(outfitId) || !ID_PATTERN.test(shoeId)) throw httpError(400, '关联 ID 不合法')
-    const shoe = await findAssetEntry('shoe', shoeId)
-    if (!shoe) throw httpError(404, '鞋履不存在')
-    const index = await readAssetIndex('outfit')
-    const outfit = index.items.find((item) => item.id === outfitId)
-    if (!outfit) throw httpError(404, '服装不存在')
-    outfit.defaultShoeId = shoeId
-    outfit.updatedAt = new Date().toISOString()
-    await writeAssetIndex('outfit', index.items)
-    return sendJson(res, 200, { ok: true, entry: outfit })
   }
 
   const thumbMatch = /^\/assets\/(hair|outfit|shoe|pose)\/thumb\/([^/]+)$/.exec(sub)

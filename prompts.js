@@ -159,8 +159,8 @@ export function buildAssetAnalysisPrompt() {
     '忽略图上的身高尺、文字、边框、水印和其他排版，只看人物本身；如果有多人，只分析画面主体那一个人。',
     '只描述画面里能确认的内容，不编造品牌、材质、版型或看不见的细节；不要复制品牌标志、文字或徽章。',
     '忽略人物身上的工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；不要把它们的名称写进发型、服装、鞋履或姿势字段，也不要把它们当作服装的一部分。',
-    '鞋履单独一类：只描述鞋子本身（鞋型、鞋头、鞋跟、材质、颜色、结构、细节、袜饰）。不要把鞋子、袜子或脚部写进服装的 desc、prompt 或 fields；服装只描述衣服和属于衣服的配饰。',
-    '如果参考图没有露出鞋子，鞋履写“未露出鞋履”，不要编造具体款式；用户可以取消鞋履入库。',
+    '服装和鞋履在参考图里通常是一体的：服装的 desc、prompt 和 fields 可以描述整套造型里的鞋履，因为服装素材图会和鞋一起展示；鞋履另外单独提取一份，用于角色图里替换。',
+    '鞋履这一类只描述鞋子本身（鞋型、鞋头、鞋跟、材质、颜色、结构、细节、袜饰）；如果参考图没有露出鞋子，鞋履写“未露出鞋履”，不要编造具体款式。',
     '姿势只描述身体姿态，不描述手里拿着什么。',
     '参考图可能是角色卡或拼图；只提取其中一套最完整的发型、服装、鞋履和姿势。',
     '每类给出：中文短名 name、英文短名 nameEn、整理后的中文描述 desc、可直接复用的英文 prompt 片段、标签 tags，以及 fields 里的结构化字段。',
@@ -206,10 +206,10 @@ export function buildAssetImagePrompt(type, asset) {
     return [
       '生成一张 3:4 竖版、暖白背景的服装素材库展示图。',
       '把附件参考图中的整套服装穿在隐形人台（ghost mannequin）上，正面全身，完整呈现廓形、层次、面料、配色、结构和细节。',
-      '只展示服装和属于服装的配饰（腰带、饰物）；不要展示鞋履、袜子或脚部；鞋履会单独一类入库。',
-      '只展示服装；不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
+      '如果资料包含鞋履或属于服装的配饰（腰带、饰物），一起展示；没有资料的部位不要添加。',
+      '只展示服装、鞋履和属于服装的配饰；不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
       '只参考服装；不要复制参考图的人物脸、皮肤、头发、姿势、背景、文字、排版、身高尺或边框。',
-      '不出现人体、脸、头发或皮肤；服装保持自然穿着形态；不要出现鞋子、脚或腿。',
+      '不出现人体、脸、头发或皮肤；服装保持自然穿着形态。',
       '暖白无缝背景，柔和均匀的棚拍光，结构和材质清晰，主体居中。',
       '不要文字、水印、logo、品牌标志、签名或额外道具。',
       ...tail,
@@ -337,10 +337,10 @@ export function buildRenderPrompt({ hasReference = false, character = null, asse
     if (profile.length) lines.push('角色资料：' + profile.join('；'))
   }
   if (assets.hair) lines.push('发型：' + [assets.hair.desc, assets.hair.prompt].filter(Boolean).join('；'))
-  if (assets.outfit) lines.push('服装：' + [assets.outfit.desc, assets.outfit.prompt].filter(Boolean).join('；'))
+  if (assets.outfit) lines.push('服装（含鞋履）：' + [assets.outfit.desc, assets.outfit.prompt].filter(Boolean).join('；'))
   else lines.push('服装：如果没有指定服装，给角色穿一套简洁、日常、非暴露的服装（例如米色针织衫、长裤和便鞋），不要保持运动内衣。')
-  if (assets.shoe) lines.push('鞋履：' + [assets.shoe.desc, assets.shoe.prompt].filter(Boolean).join('；'))
-  else lines.push('鞋履：如果没有指定鞋履，搭配与服装协调的简洁日常鞋；不要赤足，不要只画袜子。')
+  if (assets.shoe) lines.push('鞋履替换：用这双鞋替换服装自带的鞋——' + [assets.shoe.desc, assets.shoe.prompt].filter(Boolean).join('；') + '；服装本身保持不变，不要改变服装的款式、颜色和细节。')
+  else lines.push('鞋履：如果服装资料自带鞋履，保留它；如果没有服装或鞋履资料，搭配与服装协调的简洁日常鞋；不要赤足，不要只画袜子。')
   if (assets.pose) lines.push('姿势与机位：' + [assets.pose.desc, assets.pose.prompt].filter(Boolean).join('；'))
   else lines.push('姿势与机位：自然站姿或放松的三分之四站姿，全身或七分身可见。')
   if (text(notes)) lines.push('其他信息：' + text(notes))
