@@ -117,6 +117,7 @@ export function buildCodexImagePrompt(prompt) {
 export const ASSET_TYPES = [
   { key: 'hair', label: '发型', hint: '长度、分缝、刘海、发色、质感与造型' },
   { key: 'outfit', label: '服装', hint: '廓形、单品、层次、面料、细节与配色' },
+  { key: 'shoe', label: '鞋履', hint: '鞋型、鞋头、鞋跟、材质、颜色与细节' },
   { key: 'pose', label: '姿势', hint: '姿势、机位、构图与情绪' },
 ]
 
@@ -136,6 +137,14 @@ export const ASSET_FIELD_DEFS = {
     { key: 'details', label: '细节', multi: true },
     { key: 'palette', label: '配色', multi: true },
   ],
+  shoe: [
+    { key: 'style', label: '鞋型' },
+    { key: 'toe', label: '鞋头' },
+    { key: 'heel', label: '鞋跟' },
+    { key: 'material', label: '材质' },
+    { key: 'color', label: '颜色' },
+    { key: 'details', label: '细节', multi: true },
+  ],
   pose: [
     { key: 'pose', label: '姿势' },
     { key: 'camera', label: '机位' },
@@ -146,14 +155,16 @@ export const ASSET_FIELD_DEFS = {
 
 export function buildAssetAnalysisPrompt() {
   return [
-    '分析附件里的成年人物参考图，提取发型、服装、姿势三类素材，供角色设计库复用。',
+    '分析附件里的成年人物参考图，提取发型、服装、鞋履、姿势四类素材，供角色设计库复用。',
     '忽略图上的身高尺、文字、边框、水印和其他排版，只看人物本身；如果有多人，只分析画面主体那一个人。',
     '只描述画面里能确认的内容，不编造品牌、材质、版型或看不见的细节；不要复制品牌标志、文字或徽章。',
-    '忽略人物身上的工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；不要把它们的名称写进发型、服装或姿势字段，也不要把它们当作服装的一部分。',
+    '忽略人物身上的工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；不要把它们的名称写进发型、服装、鞋履或姿势字段，也不要把它们当作服装的一部分。',
+    '鞋履单独一类：只描述鞋子本身（鞋型、鞋头、鞋跟、材质、颜色、结构、细节、袜饰）。不要把鞋子、袜子或脚部写进服装的 desc、prompt 或 fields；服装只描述衣服和属于衣服的配饰。',
+    '如果参考图没有露出鞋子，鞋履写“未露出鞋履”，不要编造具体款式；用户可以取消鞋履入库。',
     '姿势只描述身体姿态，不描述手里拿着什么。',
-    '参考图可能是角色卡或拼图；只提取其中一套最完整的发型、服装和姿势。',
+    '参考图可能是角色卡或拼图；只提取其中一套最完整的发型、服装、鞋履和姿势。',
     '每类给出：中文短名 name、英文短名 nameEn、整理后的中文描述 desc、可直接复用的英文 prompt 片段、标签 tags，以及 fields 里的结构化字段。',
-    '英文 prompt 用逗号分隔的短语，只描述该类；发型和服装不要带入人物身份、背景和画质词；姿势可以保留机位词。',
+    '英文 prompt 用逗号分隔的短语，只描述该类；发型、服装和鞋履不要带入人物身份、背景和画质词；姿势可以保留机位词。',
     '内容保持中性、非性化；不描述裸露、性行为或未成年人的身体。',
   ].join('\n')
 }
@@ -168,8 +179,9 @@ function fieldLine(def, value) {
 export function buildAssetImagePrompt(type, asset) {
   const defs = ASSET_FIELD_DEFS[type] || []
   const lines = defs.map((def) => fieldLine(def, asset?.fields?.[def.key])).filter(Boolean)
+  const tailLabel = ({ hair: '发型资料：', outfit: '服装资料：', shoe: '鞋履资料：', pose: '姿势资料：' })[type] || '素材资料：'
   const tail = [
-    (type === 'hair' ? '发型资料：' : type === 'outfit' ? '服装资料：' : '姿势资料：') + (asset?.desc || ''),
+    tailLabel + (asset?.desc || ''),
     '英文 prompt：' + (asset?.prompt || ''),
     ...lines,
   ].filter((line) => !line.endsWith('：'))
@@ -194,11 +206,25 @@ export function buildAssetImagePrompt(type, asset) {
     return [
       '生成一张 3:4 竖版、暖白背景的服装素材库展示图。',
       '把附件参考图中的整套服装穿在隐形人台（ghost mannequin）上，正面全身，完整呈现廓形、层次、面料、配色、结构和细节。',
-      '如果资料包含鞋履或属于服装的配饰（腰带、饰物），一起展示；没有资料的部位不要添加。',
-      '只展示服装、鞋履和属于服装的配饰；不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
+      '只展示服装和属于服装的配饰（腰带、饰物）；不要展示鞋履、袜子或脚部；鞋履会单独一类入库。',
+      '只展示服装；不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
       '只参考服装；不要复制参考图的人物脸、皮肤、头发、姿势、背景、文字、排版、身高尺或边框。',
-      '不出现人体、脸、头发或皮肤；服装保持自然穿着形态。',
+      '不出现人体、脸、头发或皮肤；服装保持自然穿着形态；不要出现鞋子、脚或腿。',
       '暖白无缝背景，柔和均匀的棚拍光，结构和材质清晰，主体居中。',
+      '不要文字、水印、logo、品牌标志、签名或额外道具。',
+      ...tail,
+      finalCheck,
+    ].join('\n')
+  }
+
+  if (type === 'shoe') {
+    return [
+      '生成一张 3:4 竖版、暖白背景的鞋履素材库展示图。',
+      '把附件参考图中的鞋子复刻成一对独立的鞋履产品图：两只鞋并排或前后错落，四分之三侧面或侧面，完整展示鞋型、鞋头、鞋跟、鞋口、内里、材质、颜色、结构和细节。',
+      '如果参考图是靴子，保留靴筒高度和靴型；如果是运动鞋，保留鞋底、鞋带和鞋面结构；如果是高跟鞋，保留跟型和鞋头。',
+      '只展示鞋子本身；不要出现真人的腿、脚、皮肤、袜子、服装、人物、头发、脸、姿势、背景、文字、排版、身高尺或边框。',
+      '鞋内保持干净，不要出现脚趾或身体；不要添加参考图没有的装饰、logo 或品牌标志。',
+      '暖白无缝背景，柔和均匀的棚拍光，材质和结构清晰，主体居中。',
       '不要文字、水印、logo、品牌标志、签名或额外道具。',
       ...tail,
       finalCheck,
@@ -220,7 +246,7 @@ export function buildAssetImagePrompt(type, asset) {
 }
 
 export function buildAssetCodexInstruction(type, prompt) {
-  const label = type === 'hair' ? 'hairstyle' : type === 'outfit' ? 'outfit' : 'pose'
+  const label = ({ hair: 'hairstyle', outfit: 'outfit', shoe: 'footwear', pose: 'pose' })[type] || 'asset'
   return [
     'You are an image generation worker.',
     'Use the image generation tool exactly once to produce one image.',
@@ -313,6 +339,8 @@ export function buildRenderPrompt({ hasReference = false, character = null, asse
   if (assets.hair) lines.push('发型：' + [assets.hair.desc, assets.hair.prompt].filter(Boolean).join('；'))
   if (assets.outfit) lines.push('服装：' + [assets.outfit.desc, assets.outfit.prompt].filter(Boolean).join('；'))
   else lines.push('服装：如果没有指定服装，给角色穿一套简洁、日常、非暴露的服装（例如米色针织衫、长裤和便鞋），不要保持运动内衣。')
+  if (assets.shoe) lines.push('鞋履：' + [assets.shoe.desc, assets.shoe.prompt].filter(Boolean).join('；'))
+  else lines.push('鞋履：如果没有指定鞋履，搭配与服装协调的简洁日常鞋；不要赤足，不要只画袜子。')
   if (assets.pose) lines.push('姿势与机位：' + [assets.pose.desc, assets.pose.prompt].filter(Boolean).join('；'))
   else lines.push('姿势与机位：自然站姿或放松的三分之四站姿，全身或七分身可见。')
   if (text(notes)) lines.push('其他信息：' + text(notes))

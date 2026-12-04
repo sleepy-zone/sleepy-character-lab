@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "角色工坊",
-    "description": "SleepyZone 角色工坊：管理角色、生成角色卡；把参考图拆成发型、服装和姿势素材库；也能用角色卡、素材和文字生成新的角色图。",
+    "description": "SleepyZone 角色工坊：管理角色、生成角色卡；把参考图拆成发型、服装、鞋履和姿势素材库；也能用角色卡、素材和文字生成新的角色图。",
     "detail": "docs/DETAIL.md"
   },
   "panel": "角色工坊"

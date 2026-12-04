@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["summary", "hair", "outfit", "pose"],
+  "required": ["summary", "hair", "outfit", "shoe", "pose"],
   "properties": {
     "summary": { "type": "string" },
     "hair": {
@@ -49,6 +49,31 @@
             "fabrics": { "type": "array", "items": { "type": "string" } },
             "details": { "type": "array", "items": { "type": "string" } },
             "palette": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "shoe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "nameEn", "desc", "prompt", "tags", "fields"],
+      "properties": {
+        "name": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "desc": { "type": "string" },
+        "prompt": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["style", "toe", "heel", "material", "color", "details"],
+          "properties": {
+            "style": { "type": "string" },
+            "toe": { "type": "string" },
+            "heel": { "type": "string" },
+            "material": { "type": "string" },
+            "color": { "type": "string" },
+            "details": { "type": "array", "items": { "type": "string" } }
           }
         }
       }

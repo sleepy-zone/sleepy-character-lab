@@ -1,9 +1,9 @@
 {
   "name": "@local/sleepy-character-lab",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
-  "description": "SleepyZone Character Studio — generate character cards and build reusable hair, outfit and pose asset libraries.",
+  "description": "SleepyZone Character Studio — generate character cards and build reusable hair, outfit, shoe and pose asset libraries.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

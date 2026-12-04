@@ -1,6 +1,6 @@
 # SleepyZone Character Studio — 设计文档
 
-- 状态：v7.7 — 角色列表 + 两步创建 + 素材库 + 角色图
+- 状态：v8.0 — 角色列表 + 两步创建 + 素材库（含鞋履与默认搭配）+ 角色图
 - 日期：2026-12-02
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 插件目录：`/Users/zhaojizong/Developer/creation/sleepy-character-lab`
@@ -11,12 +11,12 @@
 
 ## 1. 定位
 
-> 管理角色、生成角色卡，并把参考图拆成可复用的发型 / 服装 / 姿势素材。
+> 管理角色、生成角色卡，并把参考图拆成可复用的发型 / 服装 / 鞋履 / 姿势素材。
 
 三个页面：
 
 - **角色卡**：角色列表；新建角色分两步（参考图 → 基本信息 + 生成）；支持 Codex 生成参考图和基本信息补全。
-- **素材库**：参考图（上传或 URL）→ 解析三类 → 生成白底素材图 → 入库。
+- **素材库**：参考图（上传或 URL）→ 解析四类（发型 / 服装 / 鞋履 / 姿势）→ 生成白底素材图 → 入库；服装和鞋履分开存，并记录默认搭配。
 - **角色图**：选角色卡或上传图片，配上素材和其他信息，生成一张新的角色图。
 
 ### 已确认的产品决定
@@ -27,7 +27,7 @@
 - 参考图三种来源：上传 / Codex 生成 / 本地路径
 - 基本信息支持 Codex 补全，姓名按地区文化生成
 - 一个角色一张当前角色卡；重新生成替换旧卡
-- 素材库：发型 / 服装 / 姿势三类，白底素材图
+- 素材库：发型 / 服装 / 鞋履 / 姿势四类，白底素材图；服装与鞋履分库，同一参考图建立默认搭配
 - 素材库存 `~/Documents/character-lab/library/`
 - 使用本机 Codex CLI：文本、视觉解析和图片生成
 - 只支持成年角色；不生成裸露、性化内容
@@ -76,7 +76,7 @@
 ```text
 切到「角色图」
 → 选择角色卡，或上传一张自己的图片（都可不选）
-→ 发型 / 服装 / 姿势各选一个素材（只选一个也可以）
+→ 发型 / 服装 / 鞋履 / 姿势各选一个素材（只选一个也可以；选服装会带出默认鞋履）
 → 填写其他信息（场景、光线、表情、风格）
 → 生成角色图
 → 预览 / 复制 / 下载 / 回看最近生成
@@ -87,11 +87,11 @@
 ```text
 切到「素材库」
 → 上传参考图或粘贴图片 URL
-→ 勾选发型 / 服装 / 姿势
+→ 勾选发型 / 服装 / 鞋履 / 姿势
 → 解析参考图
 → 校对名称、描述、prompt、字段
 → 生成选中 N 项
-→ 三类白底素材图依次入库
+→ 四类白底素材图依次入库；服装 + 鞋履自动记录默认搭配
 ```
 
 ---
@@ -101,13 +101,13 @@
 ### 3.1 页面结构
 
 ```text
-SLEEPYZONE / CHARACTER LAB       已保存 · N CHARACTERS / M ASSETS
-角色 / 角色卡 / 素材库                    [角色卡] [素材库]
+SLEEPYZONE / CHARACTER STUDIO    已保存 · N CHARACTERS / M ASSETS / K RENDERS
+角色 / 角色卡 / 素材库 / 角色图        [角色卡] [素材库] [角色图]
 ──────────────────────────────────────────────────────────────
 当前页面内容
 ```
 
-- 顶部标签切换角色卡和素材库
+- 顶部标签切换角色卡、素材库和角色图
 - 角色卡页内部：列表 ↔ 编辑器，编辑器分两步
 - 素材库页内部：入库 / 素材库
 
@@ -159,19 +159,24 @@ SLEEPYZONE / CHARACTER LAB       已保存 · N CHARACTERS / M ASSETS
 
 ### 3.5 素材库
 
-- 入库页：参考图、类型勾选、解析、三类表单、生成
+- 入库页：参考图、类型勾选、解析、四类表单、生成
+- 服装表单生成隐形人台图，不画鞋；鞋履表单生成一对鞋的产品图，不出现真人腿脚
+- 同一参考图的服装 + 鞋履生成后自动建立默认关联，服装条目写 `defaultShoeId`
 - 库页：类型筛选、搜索、卡片网格、详情、删除
+- 服装详情显示“默认鞋履”；删除鞋履时清掉服装上的关联
 - 缩略图 460px WebP；详情用原图
 
 ### 3.6 角色图
 
 - 左栏：
   - 角色参考：选择角色卡 / 上传图片；当前参考和清除
-  - 素材：发型 / 服装 / 姿势三组缩略图，各选一个；只选一个也可以
+  - 素材：发型 / 服装 / 鞋履 / 姿势四组缩略图，各选一个；只选一个也可以
+  - 选中服装时，如果该服装有 `defaultShoeId`，自动选中对应鞋履，鞋履行显示“默认搭配”
+  - 换鞋只改本次选择，不写回服装，不改服装的默认关联；换鞋后鞋履行显示“已改鞋”
   - 其他信息：textarea
 - 右栏：角色图预览、生成按钮、复制 / 下载、最近生成
 - 角色卡和素材都不是必选；都不选只填其他信息也能生成
-- 没有服装素材时默认日常服装，不沿用运动内衣
+- 没有服装素材时默认日常服装，不沿用运动内衣；没有鞋履素材时默认日常鞋，不赤足
 
 ### 3.7 状态
 
@@ -268,20 +273,21 @@ interface Profile {
 ```ts
 interface AssetIndex {
   schemaVersion: 1
-  type: 'hair' | 'outfit' | 'pose'
+  type: 'hair' | 'outfit' | 'shoe' | 'pose'
   updatedAt: string
   items: AssetEntry[]
 }
 
 interface AssetEntry {
   id: string
-  type: 'hair' | 'outfit' | 'pose'
+  type: 'hair' | 'outfit' | 'shoe' | 'pose'
   name: string
   nameEn: string
   desc: string
   prompt: string
   tags: string[]
   fields: Record<string, string | string[]>
+  defaultShoeId?: string
   image: string
   thumb: string
   width: number
@@ -295,7 +301,9 @@ interface AssetEntry {
 - `image` / `thumb` / `source.image` 相对 `library/`
 - 发型字段：length / bangs / texture / color / styling
 - 服装字段：silhouette / pieces / layers / fabrics / details / palette
+- 鞋履字段：style / toe / heel / material / color / details
 - 姿势字段：pose / camera / framing / mood
+- 服装的 `defaultShoeId` 指向默认鞋履；换鞋不写回该字段，删除鞋履时清空
 
 ---
 
@@ -321,12 +329,13 @@ interface AssetEntry {
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/assets` | 三类索引 + 库目录 |
+| GET | `/assets` | 四类索引 + 库目录 |
 | GET | `/assets/info` | 库目录 + 数量 |
 | GET / PUT / DELETE | `/assets/reference/:id` | 素材参考图 |
 | POST | `/assets/fetch` | `{ url }` 抓取网络图片 |
-| POST | `/assets/analyze` | `{ referenceImageId }` → 三类解析 |
-| POST | `/assets/generate` | `{ type, referenceImageId, asset, sourceUrl }` |
+| POST | `/assets/analyze` | `{ referenceImageId }` → 四类解析（含鞋履） |
+| POST | `/assets/generate` | `{ type, referenceImageId, asset, sourceUrl }`；`type` 含 shoe |
+| POST | `/assets/link` | `{ outfitId, shoeId }` → 写服装的 `defaultShoeId` |
 | GET / PUT | `/assets/:type/thumb/:id` | 列表缩略图 |
 | GET | `/assets/:type/image/:id` | 素材图 |
 | GET / DELETE | `/assets/:type/:id` | 单条素材 |
@@ -403,8 +412,8 @@ Host 只把“当前为空且结果非空”的字段合并回去。
 - 新图不是角色卡；3:4、单人、全身或七分身
 - 有参考：保持同一张脸、肤色、身高、体型，不复制排版 / 文字 / 背景 / 服装
 - 有角色资料：带上姓名、年龄、地区、身高、职业、性格
-- 素材：发型 / 服装 / 姿势的 desc + prompt
-- 没有服装素材时默认日常服装，不沿用运动内衣
+- 素材：发型 / 服装 / 鞋履 / 姿势的 desc + prompt
+- 没有服装素材时默认日常服装，不沿用运动内衣；没有鞋履素材时默认日常鞋，不赤足
 - 其他信息作为场景 / 光线 / 风格
 - 明确排除文字、水印、卡面排版、第二个人
 
@@ -412,8 +421,10 @@ Host 只把“当前为空且结果非空”的字段合并回去。
 
 ### 7.5 素材
 
-- 解析：`buildAssetAnalysisPrompt` + `assets.schema.json`；忽略工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具，姿势只描述身体姿态
-- 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台、姿势灰色人偶）；最终检查明确排除上述道具
+- 解析：`buildAssetAnalysisPrompt` + `assets.schema.json`；四类，忽略工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具，姿势只描述身体姿态
+- 鞋履单独一类：只描述鞋子；服装的 desc / prompt / fields 不写鞋、袜子或脚部
+- 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台且不画鞋、鞋履一对鞋产品图、姿势灰色人偶）；最终检查明确排除上述道具
+- 默认搭配：同一参考图的服装 + 鞋履生成后由客户端调 `/assets/link`，把鞋 id 写进服装的 `defaultShoeId`
 - 外层：`buildAssetCodexInstruction` 再次排除手持物品
 
 ---
@@ -486,6 +497,8 @@ codex exec -m gpt-6-sol
 - 上传图片作为参考、不选角色卡也能生成
 - 生成的图不是角色卡，无卡面排版 / 多视图 / 文字
 - 最近生成记录出现在 `library.json` 的 `renders`，删除角色图会删除图片文件
+- 素材库新增鞋履后：同一参考图解析出独立鞋履，服装字段不包含鞋；服装 + 鞋履生成后写入 `defaultShoeId`
+- 角色图选中带默认鞋履的服装时自动选中对应鞋；改鞋不影响服装或默认关联
 
 尚未验证：
 
@@ -504,10 +517,11 @@ codex exec -m gpt-6-sol
 - 删除角色会删除参考图和卡图，没有回收站
 - 基本信息补全只补空字段；想重写已有字段要手动清空再补全
 - Codex 参考图的构图/服装不保证完全遵循提示词
-- 素材库一次一张参考图，一张图默认三类
+- 素材库一次一张参考图，一张图默认四类（发型 / 服装 / 鞋履 / 姿势）
 - 角色图没有缩略图，最近生成直接用原图
 - 角色图最多展示最近 8 张，但记录不自动清理
 - 入库后不能改素材元数据
+- 服装默认鞋履目前只在同一参考图的服装 + 鞋履都入库时自动建立，没有独立编辑入口
 - 后续优先：卡历史、参考图多张、批量入库、条目编辑
 
 ---

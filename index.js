@@ -752,12 +752,12 @@ async function importReferenceImage(rawPath) {
 
 
 // ---------------------------------------------------------------------------
-// Asset library: hair / outfit / pose
+// Asset library: hair / outfit / shoe / pose
 // ---------------------------------------------------------------------------
 
 const ASSET_README = `# Character Asset Library
 
-由 SleepyZone Character Studio 生成的角色素材库。发型、服装、姿势各一份索引，图片按类型存放。
+由 SleepyZone Character Studio 生成的角色素材库。发型、服装、鞋履、姿势各一份索引，图片按类型存放。
 
 ## 目录
 
@@ -769,6 +769,9 @@ hair/thumbs/       发型缩略图
 outfit/index.json  服装索引
 outfit/images/     服装图
 outfit/thumbs/     服装缩略图
+shoe/index.json    鞋履索引
+shoe/images/       鞋履图
+shoe/thumbs/       鞋履缩略图
 pose/index.json    姿势索引
 pose/images/       姿势图
 pose/thumbs/       姿势缩略图
@@ -1143,6 +1146,18 @@ async function deleteAssetEntry(type, id) {
   if (file) await fs.unlink(file).catch(() => {})
   const thumb = resolveInside(assetsRoot(), entry.thumb)
   if (thumb) await fs.unlink(thumb).catch(() => {})
+  if (type === 'shoe') {
+    const outfits = await readAssetIndex('outfit')
+    let changed = false
+    for (const outfit of outfits.items) {
+      if (outfit.defaultShoeId === id) {
+        delete outfit.defaultShoeId
+        outfit.updatedAt = new Date().toISOString()
+        changed = true
+      }
+    }
+    if (changed) await writeAssetIndex('outfit', outfits.items)
+  }
   return entry
 }
 
@@ -1255,7 +1270,23 @@ async function handleAssetRoute(req, res, sub) {
     }
   }
 
-  const thumbMatch = /^\/assets\/(hair|outfit|pose)\/thumb\/([^/]+)$/.exec(sub)
+  if (sub === '/assets/link' && req.method === 'POST') {
+    const body = await readJson(req, 16 * 1024)
+    const outfitId = readString(body.outfitId, 100)
+    const shoeId = readString(body.shoeId, 100)
+    if (!ID_PATTERN.test(outfitId) || !ID_PATTERN.test(shoeId)) throw httpError(400, '关联 ID 不合法')
+    const shoe = await findAssetEntry('shoe', shoeId)
+    if (!shoe) throw httpError(404, '鞋履不存在')
+    const index = await readAssetIndex('outfit')
+    const outfit = index.items.find((item) => item.id === outfitId)
+    if (!outfit) throw httpError(404, '服装不存在')
+    outfit.defaultShoeId = shoeId
+    outfit.updatedAt = new Date().toISOString()
+    await writeAssetIndex('outfit', index.items)
+    return sendJson(res, 200, { ok: true, entry: outfit })
+  }
+
+  const thumbMatch = /^\/assets\/(hair|outfit|shoe|pose)\/thumb\/([^/]+)$/.exec(sub)
   if (thumbMatch && ID_PATTERN.test(thumbMatch[2])) {
     const type = thumbMatch[1]
     const id = thumbMatch[2]
@@ -1299,7 +1330,7 @@ async function handleAssetRoute(req, res, sub) {
     throw httpError(405, 'method not allowed')
   }
 
-  const imageMatch = /^\/assets\/(hair|outfit|pose)\/image\/([^/]+)$/.exec(sub)
+  const imageMatch = /^\/assets\/(hair|outfit|shoe|pose)\/image\/([^/]+)$/.exec(sub)
   if (imageMatch && req.method === 'GET' && ID_PATTERN.test(imageMatch[2])) {
     const entry = await findAssetEntry(imageMatch[1], imageMatch[2])
     if (!entry) throw httpError(404, '素材不存在')
@@ -1320,7 +1351,7 @@ async function handleAssetRoute(req, res, sub) {
     return res.end(bytes)
   }
 
-  const entryMatch = /^\/assets\/(hair|outfit|pose)\/([^/]+)$/.exec(sub)
+  const entryMatch = /^\/assets\/(hair|outfit|shoe|pose)\/([^/]+)$/.exec(sub)
   if (entryMatch && ID_PATTERN.test(entryMatch[2])) {
     const type = entryMatch[1]
     const id = entryMatch[2]

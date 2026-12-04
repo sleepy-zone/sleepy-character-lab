@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.4.1'
+    const CLIENT_VERSION = '2.5.0'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -1043,6 +1043,7 @@ window.__ModuleLoader__.load({
       .scl-asset-pick:first-child { margin-top: 0; }
       .scl-asset-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
       .scl-asset-pick-head strong { font-size: 10.5px; }
+      .scl-asset-pick-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
       .scl-asset-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; padding: 2px 0 4px; }
       .scl-pick-item {
         width: 100%;
@@ -1501,7 +1502,7 @@ window.__ModuleLoader__.load({
       return item ? item.label : type
     }
 
-    function AssetDialog({ item, onClose, onDelete, notify }) {
+    function AssetDialog({ item, onClose, onDelete, notify, linkedShoe }) {
       const dialog = useRef(null)
       useEffect(() => {
         if (!dialog.current.open) dialog.current.showModal()
@@ -1548,6 +1549,12 @@ window.__ModuleLoader__.load({
                 )
               }),
             ),
+            item.type === 'outfit'
+              ? h('div', { className: 'scl-detail-row' },
+                  h('span', null, '默认鞋履'),
+                  h('strong', null, linkedShoe?.name || (item.defaultShoeId ? '已删除' : '未设置')),
+                )
+              : null,
             item.prompt
               ? h('div', { className: 'scl-detail-prompt' },
                   h('div', { className: 'scl-detail-label' }, 'PROMPT'),
@@ -1574,7 +1581,7 @@ window.__ModuleLoader__.load({
       const [analyzing, setAnalyzing] = useState(false)
       const [analysis, setAnalysis] = useState(null)
       const [drafts, setDrafts] = useState(null)
-      const [selected, setSelected] = useState({ hair: true, outfit: true, pose: true })
+      const [selected, setSelected] = useState({ hair: true, outfit: true, shoe: true, pose: true })
       const [status, setStatus] = useState({})
       const [errors, setErrors] = useState({})
       const [generatingAll, setGeneratingAll] = useState(false)
@@ -1633,7 +1640,7 @@ window.__ModuleLoader__.load({
         setDrafts(null)
         setStatus({})
         setErrors({})
-        setSelected({ hair: true, outfit: true, pose: true })
+        setSelected({ hair: true, outfit: true, shoe: true, pose: true })
       }
 
       const applyReference = (id, url) => {
@@ -1729,7 +1736,7 @@ window.__ModuleLoader__.load({
           }
           setAnalysis(payload.analysis)
           setDrafts(nextDrafts)
-          setSelected({ hair: true, outfit: true, pose: true })
+          setSelected({ hair: true, outfit: true, shoe: true, pose: true })
           setStatus({})
           setErrors({})
           notify('解析完成，校对资料后生成素材图', 4200)
@@ -1807,6 +1814,33 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const linkOutfitShoe = async (outfit, shoe) => {
+        if (!outfit || !shoe || outfit.defaultShoeId === shoe.id) return null
+        try {
+          const response = await fetch(API + '/assets/link', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ outfitId: outfit.id, shoeId: shoe.id }),
+          })
+          if (!response.ok) throw new Error(await readApiError(response, '默认鞋履关联失败'))
+          const payload = await response.json()
+          const entry = payload.entry || { ...outfit, defaultShoeId: shoe.id }
+          setData((prev) => ({
+            ...(prev || {}),
+            outfit: {
+              ...(prev?.outfit || { schemaVersion: 1, type: 'outfit', items: [] }),
+              items: (prev?.outfit?.items || []).map((item) => item.id === entry.id ? entry : item),
+            },
+          }))
+          notify('已记录「' + (outfit.name || '服装') + '」的默认鞋履', 3600)
+          return entry
+        } catch (error) {
+          notify('默认鞋履关联失败：' + (error.message || '未知错误'), 5000)
+          return null
+        }
+      }
+
       const generateSelected = async () => {
         if (generatingAll) return
         const types = prompts.ASSET_TYPES.filter((type) => selected[type.key] && drafts?.[type.key] && status[type.key] !== 'saved')
@@ -1815,9 +1849,14 @@ window.__ModuleLoader__.load({
           return
         }
         setGeneratingAll(true)
+        const generated = {}
         for (const type of types) {
-          await generateType(type.key)
+          const entry = await generateType(type.key)
+          if (entry) generated[type.key] = entry
         }
+        const outfit = generated.outfit || (status.outfit === 'saved' ? (data?.outfit?.items || [])[0] : null)
+        const shoe = generated.shoe || (status.shoe === 'saved' ? (data?.shoe?.items || [])[0] : null)
+        if (outfit && shoe) await linkOutfitShoe(outfit, shoe)
         setGeneratingAll(false)
       }
 
@@ -1866,7 +1905,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'scl-panel-head' },
           h('div', null,
             h('h2', null, '参考图'),
-            h('p', null, '从一张图里解析发型、服装和姿势。'),
+            h('p', null, '从一张图里解析发型、服装、鞋履和姿势。'),
           ),
           h('span', { className: 'scl-badge required' }, '必填'),
         ),
@@ -1913,7 +1952,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'scl-panel-head' },
           h('div', null,
             h('h2', null, '入库类型'),
-            h('p', null, '默认三类都解析；取消不想入库的类型。'),
+            h('p', null, '默认四类都解析；取消不想入库的类型。'),
           ),
         ),
         h('div', { className: 'scl-check-list' },
@@ -2036,7 +2075,17 @@ window.__ModuleLoader__.load({
                   type: 'button',
                   className: 'scl-generate',
                   disabled: busy || !refId || state === 'generating',
-                  onClick: () => generateType(type),
+                  onClick: async () => {
+                    const entry = await generateType(type)
+                    if (!entry) return
+                    const outfit = type === 'outfit'
+                      ? entry
+                      : status.outfit === 'saved' ? (data?.outfit?.items || [])[0] : null
+                    const shoe = type === 'shoe'
+                      ? entry
+                      : status.shoe === 'saved' ? (data?.shoe?.items || [])[0] : null
+                    if (outfit && shoe) await linkOutfitShoe(outfit, shoe)
+                  },
                 }, state === 'generating' ? '生成中…' : state === 'error' ? '重试' : '生成素材图'),
                 errors[type] ? h('p', { className: 'scl-error' }, errors[type]) : null,
               ),
@@ -2184,6 +2233,9 @@ window.__ModuleLoader__.load({
         detail && h(AssetDialog, {
           key: detail.type + ':' + detail.id,
           item: detail,
+          linkedShoe: detail.type === 'outfit' && detail.defaultShoeId
+            ? (data?.shoe?.items || []).find((shoe) => shoe.id === detail.defaultShoeId) || null
+            : null,
           onClose: () => setDetail(null),
           onDelete: deleteItem,
           notify,
@@ -2294,7 +2346,7 @@ window.__ModuleLoader__.load({
       const [characterId, setCharacterId] = useState(null)
       const [uploadId, setUploadId] = useState(null)
       const [sourceMode, setSourceMode] = useState('character')
-      const [selected, setSelected] = useState({ hair: null, outfit: null, pose: null })
+      const [selected, setSelected] = useState({ hair: null, outfit: null, shoe: null, pose: null })
       const [notes, setNotes] = useState('')
       const [generating, setGenerating] = useState(false)
       const [uploading, setUploading] = useState(false)
@@ -2337,7 +2389,8 @@ window.__ModuleLoader__.load({
           : '未选择'
       const assetItems = (type) => assetData?.[type]?.items || []
       const selectedEntry = (type) => assetItems(type).find((item) => item.id === selected[type]) || null
-      const selectedCount = ['hair', 'outfit', 'pose'].filter((type) => selectedEntry(type)).length
+      const selectedCount = ['hair', 'outfit', 'shoe', 'pose'].filter((type) => selectedEntry(type)).length
+      const outfitDefaultShoeId = selectedEntry('outfit')?.defaultShoeId || null
       const activeRender = (renders || []).find((render) => render.id === activeRenderId) || (renders || [])[0] || null
       const activeUrl = activeRender ? imageUrl(activeRender.imageId) : ''
 
@@ -2388,7 +2441,18 @@ window.__ModuleLoader__.load({
         notify('已清除参考')
       }
 
-      const toggleAsset = (type, id) => {
+      const pickAsset = (type, id) => {
+        if (type === 'outfit') {
+          if (selected.outfit === id) {
+            setSelected((prev) => ({ ...prev, outfit: null }))
+            return
+          }
+          const outfit = assetItems('outfit').find((item) => item.id === id)
+          const defaultShoeId = outfit?.defaultShoeId
+          const defaultShoe = defaultShoeId ? assetItems('shoe').find((item) => item.id === defaultShoeId) : null
+          setSelected((prev) => ({ ...prev, outfit: id, ...(defaultShoe ? { shoe: defaultShoe.id } : {}) }))
+          return
+        }
         setSelected((prev) => ({ ...prev, [type]: prev[type] === id ? null : id }))
       }
 
@@ -2413,6 +2477,7 @@ window.__ModuleLoader__.load({
         const assets = {
           hair: selectedEntry('hair'),
           outfit: selectedEntry('outfit'),
+          shoe: selectedEntry('shoe'),
           pose: selectedEntry('pose'),
         }
         const prompt = prompts.buildRenderPrompt({
@@ -2447,7 +2512,7 @@ window.__ModuleLoader__.load({
           await putLibraryImage(imageId, blob)
           const assetIds = []
           const assetLabels = []
-          for (const type of ['hair', 'outfit', 'pose']) {
+          for (const type of ['hair', 'outfit', 'shoe', 'pose']) {
             if (assets[type]) {
               assetIds.push(assets[type].id)
               assetLabels.push(assets[type].name || type)
@@ -2524,15 +2589,21 @@ window.__ModuleLoader__.load({
       const renderAssetStrip = (type) => {
         const items = assetItems(type)
         const chosen = selectedEntry(type)
+        const pairTag = type === 'shoe' && outfitDefaultShoeId
+          ? (selected.shoe === outfitDefaultShoeId ? '默认搭配' : selected.shoe ? '已改鞋' : null)
+          : null
         return h('div', { className: 'scl-asset-pick', key: type },
           h('div', { className: 'scl-asset-pick-head' },
-            h('strong', null, assetTypeLabel(type)),
+            h('div', { className: 'scl-asset-pick-title' },
+              h('strong', null, assetTypeLabel(type)),
+              pairTag ? h('span', { className: 'scl-tag' }, pairTag) : null,
+            ),
             chosen
               ? h('button', {
                   type: 'button',
                   className: 'scl-text-btn',
                   disabled: generating,
-                  onClick: () => toggleAsset(type, chosen.id),
+                  onClick: () => pickAsset(type, chosen.id),
                 }, '清除')
               : null,
           ),
@@ -2550,7 +2621,7 @@ window.__ModuleLoader__.load({
                       className: 'scl-pick-item' + (selected[type] === item.id ? ' active' : ''),
                       title: item.name || '素材',
                       disabled: generating,
-                      onClick: () => toggleAsset(type, item.id),
+                      onClick: () => pickAsset(type, item.id),
                     },
                       h('img', { src, alt: item.name || '素材', loading: 'lazy' }),
                       h('span', null, item.name || '未命名'),
@@ -2642,7 +2713,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'scl-panel-head' },
                 h('div', null,
                   h('h2', null, '素材'),
-                  h('p', null, '发型 / 服装 / 姿势各选一个；只选一个也可以。'),
+                  h('p', null, '发型 / 服装 / 鞋履 / 姿势各选一个；选服装会带出默认鞋履，鞋可以单独改。'),
                 ),
                 h('span', { className: 'scl-badge' }, selectedCount ? '已选 ' + selectedCount : '可选'),
               ),
@@ -2654,6 +2725,7 @@ window.__ModuleLoader__.load({
                 : h('div', null,
                     renderAssetStrip('hair'),
                     renderAssetStrip('outfit'),
+                    renderAssetStrip('shoe'),
                     renderAssetStrip('pose'),
                   ),
             ),
@@ -3582,7 +3654,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'scl-kicker' }, 'CHARACTER STUDIO'),
               h('h1', null, tab === 'assets' ? '素材库' : tab === 'render' ? '角色图' : isEditor ? '角色卡' : '角色'),
               h('p', null, tab === 'assets'
-                ? '把一张参考图拆成发型、服装和姿势，生成白底素材图入库。'
+                ? '把一张参考图拆成发型、服装、鞋履和姿势，生成白底素材图入库；服装和鞋履分开存。'
                 : tab === 'render'
                   ? '选角色卡或上传图片，配上素材，生成一张新的角色图。'
                   : isEditor
