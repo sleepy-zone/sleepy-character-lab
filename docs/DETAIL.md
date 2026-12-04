@@ -102,7 +102,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 ## 本地数据
 
 ```text
-~/Documents/character-lab/
+~/Documents/character-lab/     # 默认根目录，可用插件配置 libraryDir 修改
   library.json                 # 角色卡：schemaVersion 3
   images/                      # 角色卡、角色参考图
   library/                     # 素材库

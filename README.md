@@ -72,12 +72,54 @@
 
 ## 配置
 
-| 环境变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `SCL_LIBRARY_DIR` | `~/Documents/character-lab` | 角色库和素材库根目录 |
-| `CODEX_COMMAND` | 自动查找 | 指定 `codex` 可执行文件 |
+插件配置写在 profile 的 `cordis.patch.yml` 对应 row 的 `config` 里；也可以直接改本包 `cordis.patch.yml` 的默认值。修改后需要重启/刷新插件。字段由 Host 在加载时校验，无效值会直接报错。
 
-Codex 默认查找顺序：`~/.local/bin/codex`、`/opt/homebrew/bin/codex`、`/usr/local/bin/codex`，最后回退到 `PATH` 中的 `codex`。
+```yaml
+- id: character-lab
+  name: '@local/sleepy-character-lab'
+  config:
+    libraryDir: '~/Documents/character-lab'
+    codexCommand: ''
+    codexHome: '~/.codex'
+    imageModel: gpt-6-sol
+    analysisModel: gpt-6-sol
+    imageReasoningEffort: low
+    analysisReasoningEffort: low
+    imageTimeoutMs: 240000
+    analysisTimeoutMs: 180000
+    profileTimeoutMs: 120000
+    maxUploadBytes: 20971520
+    maxPromptChars: 6000
+    maxRecentRenders: 8
+    thumbnailMaxSide: 460
+    allowRemoteImageFetch: true
+    allowLocalImagePaths: true
+```
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `libraryDir` | `~/Documents/character-lab` | 角色库/素材库根目录；支持 `~` |
+| `codexCommand` | 空＝自动查找 | `codex` 可执行文件 |
+| `codexHome` | `~/.codex` | Codex home；同时用于查找生成图和设置子进程 `CODEX_HOME` |
+| `imageModel` | `gpt-6-sol` | 角色卡、参考图、素材图、角色图模型 |
+| `analysisModel` | `gpt-6-sol` | 素材解析、资料补全模型 |
+| `imageReasoningEffort` | `low` | `low` / `medium` / `high` |
+| `analysisReasoningEffort` | `low` | `low` / `medium` / `high` |
+| `imageTimeoutMs` | `240000` | 图片生成超时；客户端请求超时由此派生 |
+| `analysisTimeoutMs` | `180000` | 素材解析超时 |
+| `profileTimeoutMs` | `120000` | 资料补全超时 |
+| `maxUploadBytes` | `20971520`（20 MiB） | 参考图上传上限；客户端和宿主共用 |
+| `maxPromptChars` | `6000` | 生成提示词上限 |
+| `maxRecentRenders` | `8` | 最近生成展示数量 |
+| `thumbnailMaxSide` | `460` | 素材缩略图最长边 |
+| `allowRemoteImageFetch` | `true` | 是否允许素材库抓取网络图片 |
+| `allowLocalImagePaths` | `true` | 是否允许角色参考图从本地路径导入 |
+
+开发/CI 仍可用环境变量作为回退（优先级低于插件 `config`）：`SCL_LIBRARY_DIR`、`CODEX_COMMAND`、`CODEX_HOME`。正式安装请使用插件配置。
+
+客户端通过 `GET /plugin/sleepy-character-lab/api/config` 读取只读的有效配置（不含 Codex 命令/路径等内部字段）；版本、上传上限、超时、URL/本地路径能力都以这里为准。
+
+配置化设计见 [docs/CONFIG-DESIGN.md](docs/CONFIG-DESIGN.md)。
 
 ## 数据
 
@@ -106,7 +148,7 @@ Codex 默认查找顺序：`~/.local/bin/codex`、`/opt/homebrew/bin/codex`、`/
 - 角色库 `library.json` 当前是 `schemaVersion: 3`
 - 素材索引 `library/<type>/index.json` 是 `schemaVersion: 1`
 - 图片按实际格式保存（PNG / JPG / WebP），缩略图是 WebP
-- 数据完全在本地；可以用 `SCL_LIBRARY_DIR` 指到别的目录
+- 数据完全在本地；可以用插件配置 `libraryDir`（或开发环境变量 `SCL_LIBRARY_DIR`）指到别的目录
 - 备份：直接复制整个 `character-lab` 目录
 
 格式细节见 [docs/DESIGN.md](docs/DESIGN.md) 和 [docs/DETAIL.md](docs/DETAIL.md)。

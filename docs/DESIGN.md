@@ -361,7 +361,7 @@ interface AssetEntry {
     _sources/                  # 素材参考图
 ```
 
-- `SCL_LIBRARY_DIR` 可覆盖根目录
+- `libraryDir` 插件配置可覆盖根目录（`SCL_LIBRARY_DIR` 仅开发回退）
 - 写入使用临时文件 + rename
 - 素材库首次访问时自动建目录、README 和汇总索引
 - 图片按文件头嗅探格式，按真实扩展名返回 MIME

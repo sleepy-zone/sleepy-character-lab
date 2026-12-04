@@ -1,3 +1,20 @@
 - insert:
     - id: character-lab
       name: '@local/sleepy-character-lab'
+      config:
+        libraryDir: '~/Documents/character-lab'
+        codexCommand: ''
+        codexHome: '~/.codex'
+        imageModel: gpt-6-sol
+        analysisModel: gpt-6-sol
+        imageReasoningEffort: low
+        analysisReasoningEffort: low
+        imageTimeoutMs: 240000
+        analysisTimeoutMs: 180000
+        profileTimeoutMs: 120000
+        maxUploadBytes: 20971520
+        maxPromptChars: 6000
+        maxRecentRenders: 8
+        thumbnailMaxSide: 460
+        allowRemoteImageFetch: true
+        allowLocalImagePaths: true

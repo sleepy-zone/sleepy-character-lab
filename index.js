@@ -32,17 +32,11 @@ import {
   buildRenderCodexInstruction,
   profileFromTemplate,
 } from './prompts.js'
+import { codexEnvironment, configureSettings, formatBytes, getSettings } from './settings.js'
 
 const API = '/plugin/sleepy-character-lab/api'
 const MAX_JSON_BODY = 8 * 1024 * 1024
-const MAX_IMAGE_BODY = 25 * 1024 * 1024
-const MAX_PROMPT = 6000
-const GENERATION_TIMEOUT_MS = 240_000
-const ANALYSIS_TIMEOUT_MS = 180_000
-const PROFILE_TIMEOUT_MS = 120_000
 const MAX_REFERENCE_PROMPT = 2000
-const IMAGE_MODEL = 'gpt-6-sol'
-const ANALYSIS_MODEL = 'gpt-6-sol'
 const ASSET_TYPE_KEYS = ASSET_TYPES.map((item) => item.key)
 const ASSET_TYPE_SET = new Set(ASSET_TYPE_KEYS)
 const ASSET_FIELDS = ASSET_FIELD_DEFS
@@ -68,7 +62,7 @@ function expandHome(value) {
 }
 
 function libraryDir() {
-  return path.resolve(expandHome(process.env.SCL_LIBRARY_DIR || '~/Documents/character-lab'))
+  return getSettings().libraryDir
 }
 
 async function ensureLibrary() {
@@ -427,7 +421,7 @@ async function handleImage(req, res, id) {
     return sendJson(res, 404, { error: { code: 'not-found', message: '图片不存在' } })
   }
   if (req.method === 'PUT') {
-    const bytes = await readBody(req, MAX_IMAGE_BODY)
+    const bytes = await readBody(req, getSettings().maxUploadBytes)
     if (!bytes.length) return sendJson(res, 400, { error: { code: 'empty-image', message: '图片内容为空' } })
     const format = sniffImage(bytes)
     if (!format) return sendJson(res, 415, { error: { code: 'unsupported-image', message: '只支持 PNG、JPG、WebP 图片' } })
@@ -452,8 +446,7 @@ async function handleImage(req, res, id) {
 // ---------------------------------------------------------------------------
 
 function generatedRoot() {
-  const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
-  return path.resolve(codexHome, 'generated_images')
+  return path.resolve(getSettings().codexHome, 'generated_images')
 }
 
 function isInside(root, file) {
@@ -561,7 +554,7 @@ function runProcess(command, args, options) {
 }
 
 async function resolveCodexCommand() {
-  const explicit = process.env.CODEX_COMMAND
+  const explicit = getSettings().codexCommand
   if (explicit) return explicit
   const candidates = [
     path.join(os.homedir(), '.local/bin/codex'),
@@ -580,6 +573,7 @@ async function resolveCodexCommand() {
 }
 
 async function generateImageBytes(instruction, referenceFile) {
+  const settings = getSettings()
   const root = generatedRoot()
   await fs.mkdir(root, { recursive: true })
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-codex-'))
@@ -587,8 +581,8 @@ async function generateImageBytes(instruction, referenceFile) {
   const command = await resolveCodexCommand()
   const args = [
     'exec',
-    '-m', IMAGE_MODEL,
-    '-c', 'model_reasoning_effort="low"',
+    '-m', settings.imageModel,
+    '-c', 'model_reasoning_effort="' + settings.imageReasoningEffort + '"',
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',
@@ -599,8 +593,8 @@ async function generateImageBytes(instruction, referenceFile) {
   try {
     const result = await runProcess(command, args, {
       cwd: workdir,
-      env: { ...process.env, NO_COLOR: '1' },
-      timeoutMs: GENERATION_TIMEOUT_MS,
+      env: codexEnvironment(settings),
+      timeoutMs: settings.imageTimeoutMs,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -609,8 +603,7 @@ async function generateImageBytes(instruction, referenceFile) {
     let imagePath = paths.at(-1) || null
     if (!imagePath) imagePath = await findNewestImage(root, started)
     if (!imagePath) {
-      const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
-      imagePath = await findNewestImage(path.resolve(codexHome), started)
+      imagePath = await findNewestImage(settings.codexHome, started)
     }
     if (!imagePath) {
       const failure = httpError(502, 'Codex 没有返回图片路径')
@@ -642,6 +635,7 @@ const PROFILE_LIMITS = {
 }
 
 async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = null) {
+  const settings = getSettings()
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-json-'))
   const outFile = path.join(workdir, 'result.json')
   const schemaSource = await fs.readFile(new URL('./' + schemaName, import.meta.url), 'utf8')
@@ -650,8 +644,8 @@ async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = 
   const command = await resolveCodexCommand()
   const args = [
     'exec',
-    '-m', ANALYSIS_MODEL,
-    '-c', 'model_reasoning_effort="low"',
+    '-m', settings.analysisModel,
+    '-c', 'model_reasoning_effort="' + settings.analysisReasoningEffort + '"',
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',
@@ -666,7 +660,7 @@ async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = 
   try {
     await runProcess(command, args, {
       cwd: workdir,
-      env: { ...process.env, NO_COLOR: '1' },
+      env: codexEnvironment(settings),
       timeoutMs,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -693,7 +687,7 @@ async function completeProfile(rawProfile, options = {}) {
   const suggestion = await runJsonCompletion(
     buildProfileCompletePrompt(current, referencePrompt),
     'profile.schema.json',
-    PROFILE_TIMEOUT_MS,
+    getSettings().profileTimeoutMs,
     referenceFile,
   )
   const merged = { ...current }
@@ -740,7 +734,7 @@ async function importReferenceImage(rawPath) {
     throw httpError(404, '找不到这个文件')
   }
   if (!stat.isFile()) throw httpError(400, '这个路径不是文件')
-  if (stat.size > MAX_IMAGE_BODY) throw httpError(413, '图片不能超过 25 MB')
+  if (stat.size > getSettings().maxUploadBytes) throw httpError(413, '图片不能超过 ' + formatBytes(getSettings().maxUploadBytes))
   const bytes = await fs.readFile(value)
   const format = sniffImage(bytes)
   if (!format) throw httpError(415, '只支持 PNG、JPG、WebP 图片')
@@ -966,9 +960,9 @@ async function fetchRemoteImage(url) {
   }
   if (!response.ok) throw httpError(502, '下载参考图失败（HTTP ' + response.status + '）')
   const length = Number(response.headers.get('content-length') || 0)
-  if (length > MAX_IMAGE_BODY) throw httpError(413, '参考图不能超过 25 MB')
+  if (length > getSettings().maxUploadBytes) throw httpError(413, '参考图不能超过 ' + formatBytes(getSettings().maxUploadBytes))
   const bytes = Buffer.from(await response.arrayBuffer())
-  if (bytes.length > MAX_IMAGE_BODY) throw httpError(413, '参考图不能超过 25 MB')
+  if (bytes.length > getSettings().maxUploadBytes) throw httpError(413, '参考图不能超过 ' + formatBytes(getSettings().maxUploadBytes))
   const format = sniffImage(bytes)
   if (!format) throw httpError(415, '链接不是支持的 PNG / JPG / WebP 图片')
   return { bytes, format, finalUrl: response.url || parsed.href }
@@ -1043,6 +1037,7 @@ function parseJsonLoose(text) {
 }
 
 async function analyzeAssetReference(referenceImageId) {
+  const settings = getSettings()
   const source = await existingAssetSource(referenceImageId)
   if (!source) throw httpError(404, '参考图不存在，请重新上传')
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-assets-'))
@@ -1053,8 +1048,8 @@ async function analyzeAssetReference(referenceImageId) {
   const command = await resolveCodexCommand()
   const args = [
     'exec',
-    '-m', ANALYSIS_MODEL,
-    '-c', 'model_reasoning_effort="low"',
+    '-m', settings.analysisModel,
+    '-c', 'model_reasoning_effort="' + settings.analysisReasoningEffort + '"',
     '--skip-git-repo-check',
     '--ephemeral',
     '-s', 'read-only',
@@ -1067,8 +1062,8 @@ async function analyzeAssetReference(referenceImageId) {
   try {
     await runProcess(command, args, {
       cwd: workdir,
-      env: { ...process.env, NO_COLOR: '1' },
-      timeoutMs: ANALYSIS_TIMEOUT_MS,
+      env: codexEnvironment(settings),
+      timeoutMs: settings.analysisTimeoutMs,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -1167,6 +1162,7 @@ async function handleAssetRoute(req, res, sub) {
   }
 
   if (sub === '/assets/fetch' && req.method === 'POST') {
+    if (!getSettings().allowRemoteImageFetch) throw httpError(403, '当前配置禁用了网络图片抓取')
     const body = await readJson(req, 16 * 1024)
     const url = typeof body.url === 'string' ? body.url.trim() : ''
     if (!url) throw httpError(400, '缺少图片链接')
@@ -1191,7 +1187,7 @@ async function handleAssetRoute(req, res, sub) {
       return res.end(bytes)
     }
     if (req.method === 'PUT') {
-      const bytes = await readBody(req, MAX_IMAGE_BODY)
+      const bytes = await readBody(req, getSettings().maxUploadBytes)
       if (!bytes.length) throw httpError(400, '参考图内容为空')
       const format = sniffImage(bytes)
       if (!format) throw httpError(415, '只支持 PNG、JPG、WebP 图片')
@@ -1347,6 +1343,7 @@ async function handleAssetRoute(req, res, sub) {
 // ---------------------------------------------------------------------------
 
 export function apply(ctx, config) {
+  configureSettings(config)
   ctx.inject(['webServer', 'connection'], (webCtx) => {
     const route = {
       kind: 'prefix',
@@ -1398,7 +1395,27 @@ export function apply(ctx, config) {
               libraryDir: libraryDir(),
               assetsDir: assetsRoot(),
               command: await resolveCodexCommand(),
-              model: IMAGE_MODEL,
+              version: getSettings().version,
+              model: getSettings().imageModel,
+              analysisModel: getSettings().analysisModel,
+            })
+          }
+          if (req.method === 'GET' && sub === '/config') {
+            const settings = getSettings()
+            return sendJson(res, 200, {
+              version: settings.version,
+              libraryDir: settings.libraryDir,
+              imageModel: settings.imageModel,
+              analysisModel: settings.analysisModel,
+              imageTimeoutMs: settings.imageTimeoutMs,
+              analysisTimeoutMs: settings.analysisTimeoutMs,
+              profileTimeoutMs: settings.profileTimeoutMs,
+              maxUploadBytes: settings.maxUploadBytes,
+              maxPromptChars: settings.maxPromptChars,
+              maxRecentRenders: settings.maxRecentRenders,
+              thumbnailMaxSide: settings.thumbnailMaxSide,
+              allowRemoteImageFetch: settings.allowRemoteImageFetch,
+              allowLocalImagePaths: settings.allowLocalImagePaths,
             })
           }
           if (sub === '/assets' || sub.startsWith('/assets/')) {
@@ -1450,6 +1467,7 @@ export function apply(ctx, config) {
           }
 
           if (req.method === 'POST' && sub === '/reference/import') {
+            if (!getSettings().allowLocalImagePaths) return sendJson(res, 403, { error: { code: 'local-path-disabled', message: '当前配置禁用了本地路径导入' } })
             const body = await readJson(req, 32 * 1024)
             try {
               const result = await importReferenceImage(body.path)
@@ -1472,7 +1490,7 @@ export function apply(ctx, config) {
             const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
             const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
             if (!prompt) return sendJson(res, 400, { error: { code: 'missing-prompt', message: '缺少提示词' } })
-            if (prompt.length > MAX_PROMPT) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词过长' } })
+            if (prompt.length > getSettings().maxPromptChars) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词不能超过 ' + getSettings().maxPromptChars + ' 字符' } })
             if (!ID_PATTERN.test(referenceImageId)) {
               return sendJson(res, 400, { error: { code: 'missing-reference', message: '请先上传参考图' } })
             }
@@ -1507,7 +1525,7 @@ export function apply(ctx, config) {
             const body = await readJson(req, 64 * 1024)
             const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
             if (!prompt) return sendJson(res, 400, { error: { code: 'missing-prompt', message: '缺少提示词' } })
-            if (prompt.length > MAX_PROMPT) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词过长' } })
+            if (prompt.length > getSettings().maxPromptChars) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词不能超过 ' + getSettings().maxPromptChars + ' 字符' } })
             const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
             let reference = null
             if (referenceImageId) {

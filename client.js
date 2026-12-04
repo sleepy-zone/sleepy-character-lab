@@ -6,10 +6,40 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.6.3'
+    const CLIENT_VERSION = '2.7.0'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
-    const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
+    const DEFAULT_SETTINGS = {
+      version: CLIENT_VERSION,
+      libraryDir: '~/Documents/character-lab',
+      maxUploadBytes: 20 * 1024 * 1024,
+      imageTimeoutMs: 240000,
+      analysisTimeoutMs: 180000,
+      profileTimeoutMs: 120000,
+      maxRecentRenders: 8,
+      thumbnailMaxSide: 460,
+      allowRemoteImageFetch: true,
+      allowLocalImagePaths: true,
+    }
+
+    function formatBytes(bytes) {
+      const mb = bytes / (1024 * 1024)
+      return (Number.isInteger(mb) ? String(mb) : mb.toFixed(1)) + ' MB'
+    }
+
+    async function fetchConfig() {
+      try {
+        const response = await fetch(API + '/config', {
+          credentials: 'same-origin',
+          headers: { accept: 'application/json' },
+        })
+        if (!response.ok) throw new Error('HTTP ' + response.status)
+        const data = await response.json()
+        return { ...DEFAULT_SETTINGS, ...(data && typeof data === 'object' ? data : {}) }
+      } catch (error) {
+        return { ...DEFAULT_SETTINGS }
+      }
+    }
     let prompts
 
     const COPY = {
@@ -1372,12 +1402,11 @@ window.__ModuleLoader__.load({
       }
     }
 
-    async function makeThumbnail(src) {
+    async function makeThumbnail(src, maxSide = 460) {
       const response = await fetch(src, { credentials: 'same-origin' })
       if (!response.ok) throw new Error('无法读取图片')
       const blob = await response.blob()
       const bitmap = await createImageBitmap(blob)
-      const maxSide = 460
       const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
       const canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(bitmap.width * scale))
@@ -1562,7 +1591,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function AssetsPage({ notify, onCount, active }) {
+    function AssetsPage({ notify, onCount, active, settings = DEFAULT_SETTINGS }) {
       const [data, setData] = useState(null)
       const [loaded, setLoaded] = useState(false)
       const [loadError, setLoadError] = useState('')
@@ -1650,8 +1679,8 @@ window.__ModuleLoader__.load({
           notify('请选择 PNG、JPG 或 WebP 图片')
           return
         }
-        if (file.size > 20 * 1024 * 1024) {
-          notify('参考图不能超过 20 MB')
+        if (file.size > settings.maxUploadBytes) {
+          notify('参考图不能超过 ' + formatBytes(settings.maxUploadBytes))
           return
         }
         setUploading(true)
@@ -1677,6 +1706,10 @@ window.__ModuleLoader__.load({
         const url = urlInput.trim()
         if (!url) {
           notify('先粘贴图片链接')
+          return
+        }
+        if (!settings.allowRemoteImageFetch) {
+          notify('当前配置禁用了网络图片抓取')
           return
         }
         if (busy) return
@@ -1776,7 +1809,7 @@ window.__ModuleLoader__.load({
           const payload = await response.json()
           let entry = payload.entry
           try {
-            const thumb = await makeThumbnail(API + '/assets/' + type + '/image/' + entry.id)
+            const thumb = await makeThumbnail(API + '/assets/' + type + '/image/' + entry.id, settings.thumbnailMaxSide)
             const thumbResponse = await fetch(API + '/assets/' + type + '/thumb/' + entry.id, {
               method: 'PUT',
               credentials: 'same-origin',
@@ -1860,7 +1893,7 @@ window.__ModuleLoader__.load({
       },
         h('strong', null, uploading ? '参考图上传中…' : '上传参考图'),
         h('span', null, '拖入图片，或点击选择'),
-        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
       )
 
       const renderReferencePanel = () => h('section', { className: 'scl-panel' },
@@ -1895,19 +1928,21 @@ window.__ModuleLoader__.load({
             e.target.value = ''
           },
         }),
-        h('div', { className: 'scl-url-row' },
-          h('input', {
-            className: 'scl-url-input',
-            value: urlInput,
-            placeholder: '或粘贴图片 URL',
-            spellCheck: false,
-            disabled: busy,
-            onChange: (e) => setUrlInput(e.target.value),
-            onKeyDown: (e) => { if (e.key === 'Enter') fetchUrl() },
-          }),
-          h(Btn, { onClick: fetchUrl, disabled: busy || !urlInput.trim() }, fetching ? '抓取中…' : '抓取'),
-        ),
-        h('p', { className: 'scl-hint' }, '仅支持 PNG / JPG / WebP，20 MB 内；请使用你有权使用的参考图。'),
+        settings.allowRemoteImageFetch
+          ? h('div', { className: 'scl-url-row' },
+              h('input', {
+                className: 'scl-url-input',
+                value: urlInput,
+                placeholder: '或粘贴图片 URL',
+                spellCheck: false,
+                disabled: busy,
+                onChange: (e) => setUrlInput(e.target.value),
+                onKeyDown: (e) => { if (e.key === 'Enter') fetchUrl() },
+              }),
+              h(Btn, { onClick: fetchUrl, disabled: busy || !urlInput.trim() }, fetching ? '抓取中…' : '抓取'),
+            )
+          : null,
+        h('p', { className: 'scl-hint' }, '仅支持 PNG / JPG / WebP，' + formatBytes(settings.maxUploadBytes) + ' 内；请使用你有权使用的参考图。'),
       )
 
       const renderTypesPanel = () => h('section', { className: 'scl-panel' },
@@ -2283,7 +2318,7 @@ window.__ModuleLoader__.load({
       return h(PanelBoundary, null, h(LabPage))
     }
 
-    function RenderPage({ characters, renders, onAddRender, onDeleteRender, notify, active }) {
+    function RenderPage({ characters, renders, onAddRender, onDeleteRender, notify, active, settings = DEFAULT_SETTINGS }) {
       const [assetData, setAssetData] = useState(null)
       const [assetsLoading, setAssetsLoading] = useState(false)
       const [assetsError, setAssetsError] = useState('')
@@ -2357,8 +2392,8 @@ window.__ModuleLoader__.load({
           notify('请选择 PNG、JPG 或 WebP 图片')
           return
         }
-        if (file.size > 20 * 1024 * 1024) {
-          notify('图片不能超过 20 MB')
+        if (file.size > settings.maxUploadBytes) {
+          notify('图片不能超过 ' + formatBytes(settings.maxUploadBytes))
           return
         }
         setUploading(true)
@@ -2421,7 +2456,7 @@ window.__ModuleLoader__.load({
         setGenerating(true)
         notify('Codex 正在生成角色图…', 8000)
         const controller = new AbortController()
-        const timeout = setTimeout(() => controller.abort(), 300000)
+        const timeout = setTimeout(() => controller.abort(), Math.max(30_000, settings.imageTimeoutMs + 60_000))
         try {
           const response = await fetch(API + '/render', {
             method: 'POST',
@@ -2515,7 +2550,7 @@ window.__ModuleLoader__.load({
       },
         h('strong', null, uploading ? '图片上传中…' : '上传图片'),
         h('span', null, '拖入图片，或点击选择'),
-        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
       )
 
       const renderAssetStrip = (type) => {
@@ -2731,7 +2766,7 @@ window.__ModuleLoader__.load({
                     h('span', null, renders.length + ' 张'),
                   ),
                   h('div', { className: 'scl-render-grid' },
-                    ...renders.slice(0, 8).map((render) => h('div', {
+                    ...renders.slice(0, settings.maxRecentRenders).map((render) => h('div', {
                       key: render.id,
                       className: 'scl-render-item' + (activeRender?.id === render.id ? ' active' : ''),
                     },
@@ -2792,6 +2827,7 @@ window.__ModuleLoader__.load({
 
     function LabPage() {
       const [store, setStore] = useState(null)
+      const [settings, setSettings] = useState(DEFAULT_SETTINGS)
       const [loaded, setLoaded] = useState(false)
       const [loadError, setLoadError] = useState('')
       const [view, setView] = useState('list')
@@ -2825,11 +2861,10 @@ window.__ModuleLoader__.load({
         let alive = true
         ;(async () => {
           try {
-            const [data, promptModule] = await Promise.all([
-              fetchLibrary(),
-              import(API + '/prompts.js?v=' + CLIENT_VERSION),
-            ])
+            const [data, config] = await Promise.all([fetchLibrary(), fetchConfig()])
+            const promptModule = await import(API + '/prompts.js?v=' + (config.version || CLIENT_VERSION))
             if (!alive) return
+            setSettings(config)
             prompts = promptModule
             const next = normalizeStore(data)
             setStore(next)
@@ -2863,9 +2898,13 @@ window.__ModuleLoader__.load({
         if (tab !== 'card') setPreviewImage(null)
       }, [tab])
 
+      useEffect(() => {
+        if (!settings.allowLocalImagePaths && refMode === 'path') setRefMode('upload')
+      }, [settings.allowLocalImagePaths, refMode])
+
       if (!loaded) {
         return h('div', { className: 'scl-root' }, h('style', null, CSS), h('div', { className: 'scl-shell' },
-          h('div', { className: 'scl-empty' }, h('div', null, h('h2', null, '正在读取本地库'), h('p', null, '~/Documents/character-lab'))),
+          h('div', { className: 'scl-empty' }, h('div', null, h('h2', null, '正在读取本地库'), h('p', null, settings.libraryDir))),
         ))
       }
       if (loadError) {
@@ -3007,8 +3046,8 @@ window.__ModuleLoader__.load({
           notify('请选择 PNG、JPG 或 WebP 图片')
           return
         }
-        if (file.size > 20 * 1024 * 1024) {
-          notify('参考图不能超过 20 MB')
+        if (file.size > settings.maxUploadBytes) {
+          notify('参考图不能超过 ' + formatBytes(settings.maxUploadBytes))
           return
         }
         setUploading(true)
@@ -3208,7 +3247,7 @@ window.__ModuleLoader__.load({
       },
         h('strong', null, uploading ? '参考图上传中…' : referenceId ? '上传新参考图' : '上传参考图'),
         h('span', null, '拖入图片，或点击选择'),
-        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 20 MB 内'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
       )
 
       const addRender = (render) => {
@@ -3274,7 +3313,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scl-panel-head' },
               h('div', null,
                 h('h2', null, '参考图来源'),
-                h('p', null, '上传、Codex 生成，或从本地路径导入。'),
+                h('p', null, settings.allowLocalImagePaths ? '上传、Codex 生成，或从本地路径导入。' : '上传或用 Codex 生成参考图。'),
               ),
               h('span', { className: 'scl-badge required' }, '必填'),
             ),
@@ -3291,12 +3330,14 @@ window.__ModuleLoader__.load({
                 disabled: busy,
                 onClick: () => setRefMode('generate'),
               }, 'Codex 生成'),
-              h('button', {
-                type: 'button',
-                className: 'scl-mode-tab' + (refMode === 'path' ? ' active' : ''),
-                disabled: busy,
-                onClick: () => setRefMode('path'),
-              }, '本地路径'),
+              settings.allowLocalImagePaths
+                ? h('button', {
+                    type: 'button',
+                    className: 'scl-mode-tab' + (refMode === 'path' ? ' active' : ''),
+                    disabled: busy,
+                    onClick: () => setRefMode('path'),
+                  }, '本地路径')
+                : null,
             ),
             refMode === 'upload'
               ? dropZone
@@ -3320,7 +3361,8 @@ window.__ModuleLoader__.load({
                     }, generatingReference ? '生成中…' : '生成参考图'),
                     h('p', { className: 'scl-hint' }, 'Codex 会生成一张干净的身份参考图；通常 30–90 秒。'),
                   )
-                : h('div', null,
+                : settings.allowLocalImagePaths
+                  ? h('div', null,
                     h('div', { className: 'scl-url-row' },
                       h('input', {
                         className: 'scl-url-input',
@@ -3334,7 +3376,8 @@ window.__ModuleLoader__.load({
                       h(Btn, { onClick: importReference, disabled: busy || !pathInput.trim() }, importing ? '导入中…' : '导入'),
                     ),
                     h('p', { className: 'scl-hint' }, '路径由本机 Host 读取，图片会复制进本地库。'),
-                  ),
+                  )
+                  : dropZone,
             h('input', {
               ref: fileInput,
               type: 'file',
@@ -3565,7 +3608,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scl-brand' },
               h('b', null, 'SleepyZone'),
               ' / Character Studio',
-              h('span', { className: 'scl-version' }, 'v' + CLIENT_VERSION),
+              h('span', { className: 'scl-version' }, 'v' + settings.version),
             ),
             h('span', { className: 'scl-brand' },
               tab === 'card'
@@ -3607,7 +3650,7 @@ window.__ModuleLoader__.load({
           ),
           tab === 'card' && (isEditor ? renderEditor() : renderList()),
           h('div', { className: 'scl-assets-page', style: { display: tab === 'assets' ? 'block' : 'none' } },
-            h(AssetBoundary, null, h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets' })),
+            h(AssetBoundary, null, h(AssetsPage, { notify, onCount: setAssetCount, active: tab === 'assets', settings })),
           ),
           h('div', { className: 'scl-render-page-wrap', style: { display: tab === 'render' ? 'block' : 'none' } },
             h(RenderBoundary, null, h(RenderPage, {
@@ -3617,6 +3660,7 @@ window.__ModuleLoader__.load({
               onDeleteRender: deleteRender,
               notify,
               active: tab === 'render',
+              settings,
             })),
           ),
         ),
