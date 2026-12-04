@@ -3,7 +3,7 @@
   "version": "2.6.3",
   "private": true,
   "type": "module",
-  "description": "SleepyZone Character Studio — generate character cards and build reusable hair, outfit, shoe and pose asset libraries.",
+  "description": "SleepyZone Character Studio — character cards, reusable hair/outfit/shoe/pose asset libraries, and character renders for DeepSeek Harness.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -19,7 +19,11 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
-    "icon.svg"
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "COMMERCIAL-LICENSE.md",
+    "CONTRIBUTING.md"
   ],
   "dsh": {
     "bundle": {
@@ -33,5 +37,25 @@
         "@deepseek-ai/dsh-client-ui-layout"
       ]
     }
-  }
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "SleepyZone",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sleepy-zone/sleepy-character-lab.git"
+  },
+  "homepage": "https://github.com/sleepy-zone/sleepy-character-lab#readme",
+  "bugs": {
+    "url": "https://github.com/sleepy-zone/sleepy-character-lab/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "character-design",
+    "character-card",
+    "ai-art",
+    "codex",
+    "local-first"
+  ]
 }

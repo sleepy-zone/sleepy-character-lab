@@ -3,7 +3,7 @@
 - 状态：v8.2 — 角色列表 + 两步创建 + 素材库（鞋履独立备份）+ 角色图（套装自带鞋履，可按需替换）
 - 日期：2026-12-02
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
-- 插件目录：`/Users/zhaojizong/Developer/creation/sleepy-character-lab`
+- 插件目录：仓库根目录
 - 面板 ID：`character-lab`
 - 侧边栏：`角色工坊` / `Character Studio`
 
