@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.6.0'
+    const CLIENT_VERSION = '2.6.1'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -1730,7 +1730,7 @@ window.__ModuleLoader__.load({
           }
           setAnalysis(payload.analysis)
           setDrafts(nextDrafts)
-          setSelected({ hair: true, outfit: true, shoe: true, pose: true })
+          // Keep the user's ingest-type selection; only the checked types show and generate.
           setStatus({})
           setErrors({})
           notify('解析完成，校对资料后生成素材图', 4200)
