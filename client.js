@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.7.0'
+    const CLIENT_VERSION = '2.7.1'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const DEFAULT_SETTINGS = {
@@ -1526,6 +1526,31 @@ window.__ModuleLoader__.load({
       return String(value || '').split(/[,，、\n]/).map((item) => item.trim()).filter(Boolean)
     }
 
+    function useImagePaste(enabled, onImage) {
+      useEffect(() => {
+        if (!enabled) return
+        const handler = (event) => {
+          if (event.defaultPrevented) return
+          const target = event.target
+          if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]')) {
+            return
+          }
+          const items = event.clipboardData?.items
+          if (!items) return
+          for (const item of items) {
+            if (item.kind !== 'file' || !item.type.startsWith('image/')) continue
+            const file = item.getAsFile()
+            if (!file) continue
+            event.preventDefault()
+            onImage(file)
+            return
+          }
+        }
+        window.addEventListener('paste', handler)
+        return () => window.removeEventListener('paste', handler)
+      }, [enabled, onImage])
+    }
+
     function assetTypeLabel(type) {
       const item = prompts.ASSET_TYPES.find((entry) => entry.key === type)
       return item ? item.label : type
@@ -1701,6 +1726,8 @@ window.__ModuleLoader__.load({
           setUploading(false)
         }
       }
+
+      useImagePaste(active === true && subTab === 'ingest' && !busy, acceptFile)
 
       const fetchUrl = async () => {
         const url = urlInput.trim()
@@ -1892,7 +1919,7 @@ window.__ModuleLoader__.load({
         },
       },
         h('strong', null, uploading ? '参考图上传中…' : '上传参考图'),
-        h('span', null, '拖入图片，或点击选择'),
+        h('span', null, '拖入、粘贴图片，或点击选择'),
         h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
       )
 
@@ -2412,6 +2439,8 @@ window.__ModuleLoader__.load({
         }
       }
 
+      useImagePaste(active === true && sourceMode === 'upload' && !uploading && !generating, acceptFile)
+
       const clearReference = () => {
         if (uploadId) deleteLibraryImage(uploadId).catch(() => {})
         setUploadId(null)
@@ -2549,7 +2578,7 @@ window.__ModuleLoader__.load({
         },
       },
         h('strong', null, uploading ? '图片上传中…' : '上传图片'),
-        h('span', null, '拖入图片，或点击选择'),
+        h('span', null, '拖入、粘贴图片，或点击选择'),
         h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
       )
 
@@ -2850,6 +2879,7 @@ window.__ModuleLoader__.load({
       const [pathInput, setPathInput] = useState('')
       const toastTimer = useRef(null)
       const fileInput = useRef(null)
+      const pasteHandler = useRef(null)
 
       const notify = (text, duration = 3200) => {
         setToast(text)
@@ -2901,6 +2931,13 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!settings.allowLocalImagePaths && refMode === 'path') setRefMode('upload')
       }, [settings.allowLocalImagePaths, refMode])
+
+      useImagePaste(
+        loaded && !loadError
+          && tab === 'card' && view === 'editor' && step === 1 && refMode === 'upload'
+          && !uploading && !generating && !generatingReference && !completing && !importing,
+        (file) => pasteHandler.current?.(file),
+      )
 
       if (!loaded) {
         return h('div', { className: 'scl-root' }, h('style', null, CSS), h('div', { className: 'scl-shell' },
@@ -3062,6 +3099,8 @@ window.__ModuleLoader__.load({
           setUploading(false)
         }
       }
+
+      pasteHandler.current = acceptFile
 
       const generateReference = async () => {
         if (!selected || busy) return
@@ -3246,7 +3285,7 @@ window.__ModuleLoader__.load({
         },
       },
         h('strong', null, uploading ? '参考图上传中…' : referenceId ? '上传新参考图' : '上传参考图'),
-        h('span', null, '拖入图片，或点击选择'),
+        h('span', null, '拖入、粘贴图片，或点击选择'),
         h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
       )
 

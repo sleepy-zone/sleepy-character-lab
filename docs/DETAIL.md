@@ -26,7 +26,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 
 参考图必填，三种来源：
 
-- **上传**：拖入或选择 PNG / JPG / WebP，20 MB 内。
+- **上传**：拖入、粘贴或选择 PNG / JPG / WebP，20 MB 内。
 - **Codex 生成**：输入角色提示词，例如「日本女性，28 岁，齐颈短发，摄影师，米色背景，全身正面参考图」；Codex 生成一张干净的身份参考图。
 - **本地路径**：输入绝对路径、`~/...` 或 `file://` 路径；Host 读取后复制进本地库。
 
@@ -50,7 +50,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 ### 入库
 
 ```text
-上传参考图 / 粘贴图片 URL
+上传 / 粘贴参考图，或粘贴图片 URL
 → 勾选发型 / 服装 / 鞋履 / 姿势
 → 点「解析参考图」
 → 校对名称、描述、prompt、字段
