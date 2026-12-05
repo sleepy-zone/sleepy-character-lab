@@ -25,7 +25,19 @@
 3. 重启或刷新 DSH
 4. 侧边栏出现「角色工坊 / Character Studio」
 
-插件通过 `package.json` 的 `dsh.bundle` 和 `dsh.client` 加载，不需要构建。本包保持 `private: true`，按本地插件安装即可，不发布 npm。
+插件通过 `package.json` 的 `dsh.bundle` 和 `dsh.client` 加载，不需要构建。
+
+### 从 Git 安装
+
+仓库是 public 的，也可以让 DSH agent 用 `plugin_manager install_bundle` 安装，`target` 用：
+
+```text
+git+https://github.com/sleepy-zone/sleepy-character-lab.git#<完整 commit>
+```
+
+建议指向完整 commit；分支/tag 不会自动更新。安装后重启 DSH。
+
+不需要 npm publish；`package.json` 的 `private: true` 只影响 npm 发布，不影响 Git 安装。如果要进插件市场，需要市场索引里登记这个 Git 源（或发布后的 npm 包）；DSH Discover 没有默认的第三方市场。
 
 ## 快速使用
 
