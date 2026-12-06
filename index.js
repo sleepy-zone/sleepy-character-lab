@@ -41,6 +41,7 @@ const ASSET_TYPE_KEYS = ASSET_TYPES.map((item) => item.key)
 const ASSET_TYPE_SET = new Set(ASSET_TYPE_KEYS)
 const ASSET_FIELDS = ASSET_FIELD_DEFS
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/
+const MAX_REFERENCE_IMAGES = 6
 
 const IMAGE_FORMATS = [
   { ext: '.png', mime: 'image/png' },
@@ -59,6 +60,21 @@ function expandHome(value) {
   if (value === '~') return os.homedir()
   if (value.startsWith('~/')) return path.join(os.homedir(), value.slice(2))
   return value
+}
+
+function readReferenceImageIds(value) {
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  const ids = []
+  const push = (id) => {
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) return
+    if (ids.includes(id) || ids.length >= MAX_REFERENCE_IMAGES) return
+    ids.push(id)
+  }
+  if (Array.isArray(raw.referenceImageIds)) {
+    for (const id of raw.referenceImageIds) push(id)
+  }
+  push(raw.referenceImageId)
+  return ids
 }
 
 function libraryDir() {
@@ -171,9 +187,8 @@ function normalizeCharacterCard(raw) {
 
 function normalizeCharacter(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const referenceImageId = typeof raw.referenceImageId === 'string' && ID_PATTERN.test(raw.referenceImageId)
-    ? raw.referenceImageId
-    : null
+  const referenceImageIds = readReferenceImageIds(raw)
+  const referenceImageId = referenceImageIds[0] || null
   const referenceSource = ['upload', 'generated', 'path'].includes(raw.referenceSource)
     ? raw.referenceSource
     : (referenceImageId ? 'upload' : null)
@@ -183,6 +198,7 @@ function normalizeCharacter(raw) {
     profile: normalizeProfile(raw.profile),
     notes: text(raw.notes, 4000).trim(),
     referenceImageId,
+    referenceImageIds,
     referenceSource,
     referencePrompt: text(raw.referencePrompt, MAX_REFERENCE_PROMPT).trim(),
     card: normalizeCharacterCard(raw.card),
@@ -325,6 +341,7 @@ async function migrateV2(value) {
       profile: normalizeProfile(card.profile),
       notes: '',
       referenceImageId,
+      referenceImageIds: referenceImageId ? [referenceImageId] : [],
       referenceSource: referenceImageId ? 'upload' : null,
       referencePrompt: '',
       card: normalized,
@@ -349,6 +366,7 @@ async function migrateV2(value) {
         profile,
         notes: text(draft.notes, 4000),
         referenceImageId,
+        referenceImageIds: referenceImageId ? [referenceImageId] : [],
         referenceSource: referenceImageId ? 'upload' : null,
         referencePrompt: '',
         card: null,
@@ -572,7 +590,12 @@ async function resolveCodexCommand() {
   return 'codex'
 }
 
-async function generateImageBytes(instruction, referenceFile) {
+function normalizeReferenceFiles(value) {
+  const list = Array.isArray(value) ? value : value ? [value] : []
+  return list.filter((reference) => reference && typeof reference.file === 'string')
+}
+
+async function generateImageBytes(instruction, referenceFiles = []) {
   const settings = getSettings()
   const root = generatedRoot()
   await fs.mkdir(root, { recursive: true })
@@ -588,7 +611,7 @@ async function generateImageBytes(instruction, referenceFile) {
     '-s', 'read-only',
     '-C', workdir,
   ]
-  if (referenceFile) args.push('-i', referenceFile.file)
+  for (const reference of normalizeReferenceFiles(referenceFiles)) args.push('-i', reference.file)
   args.push('--', instruction)
   try {
     const result = await runProcess(command, args, {
@@ -617,10 +640,16 @@ async function generateImageBytes(instruction, referenceFile) {
   }
 }
 
-async function generateWithCodex(prompt, referenceImageId) {
-  const reference = await existingImageFile(referenceImageId)
-  if (!reference) throw httpError(404, '参考图不存在，请重新上传')
-  return generateImageBytes(buildCodexImagePrompt(prompt), reference)
+async function generateWithCodex(prompt, referenceImageIds) {
+  const ids = Array.isArray(referenceImageIds) ? referenceImageIds : [referenceImageIds]
+  const references = []
+  for (const id of ids) {
+    const reference = await existingImageFile(id)
+    if (!reference) throw httpError(404, '参考图不存在，请重新上传')
+    references.push(reference)
+  }
+  if (!references.length) throw httpError(400, '至少需要一张参考图')
+  return generateImageBytes(buildCodexImagePrompt(prompt), references)
 }
 
 const PROFILE_LIMITS = {
@@ -634,7 +663,7 @@ const PROFILE_LIMITS = {
   personality: 400,
 }
 
-async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = null) {
+async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFiles = []) {
   const settings = getSettings()
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-json-'))
   const outFile = path.join(workdir, 'result.json')
@@ -651,7 +680,7 @@ async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = 
     '-s', 'read-only',
     '-C', workdir,
   ]
-  if (referenceFile) args.push('-i', referenceFile.file)
+  for (const reference of normalizeReferenceFiles(referenceFiles)) args.push('-i', reference.file)
   args.push(
     '--output-schema', schemaPath,
     '-o', outFile,
@@ -680,15 +709,20 @@ async function runJsonCompletion(prompt, schemaName, timeoutMs, referenceFile = 
 async function completeProfile(rawProfile, options = {}) {
   const current = normalizeProfile(rawProfile)
   const referencePrompt = text(options.referencePrompt, MAX_REFERENCE_PROMPT).trim()
-  let referenceFile = null
-  if (typeof options.referenceImageId === 'string' && ID_PATTERN.test(options.referenceImageId)) {
-    referenceFile = await existingImageFile(options.referenceImageId)
+  const ids = Array.isArray(options.referenceImageIds)
+    ? options.referenceImageIds
+    : options.referenceImageId ? [options.referenceImageId] : []
+  const referenceFiles = []
+  for (const id of ids) {
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) continue
+    const reference = await existingImageFile(id)
+    if (reference) referenceFiles.push(reference)
   }
   const suggestion = await runJsonCompletion(
     buildProfileCompletePrompt(current, referencePrompt),
     'profile.schema.json',
     getSettings().profileTimeoutMs,
-    referenceFile,
+    referenceFiles,
   )
   const merged = { ...current }
   const filled = []
@@ -794,7 +828,7 @@ _sources/          参考图来源（不参与展示）
       "thumb": "hair/thumbs/hair_....webp",
       "width": 1086,
       "height": 1448,
-      "source": { "image": "_sources/ref_....png", "url": "" },
+      "source": { "image": "_sources/ref_....png", "images": ["_sources/ref_....png"], "url": "" },
       "createdAt": "2026-12-02T00:00:00.000Z",
       "updatedAt": "2026-12-02T00:00:00.000Z"
     }
@@ -802,7 +836,7 @@ _sources/          参考图来源（不参与展示）
 }
 ~~~
 
-- image、thumb 和 source.image 都相对于本目录
+- image、thumb 和 source.image / source.images 都相对于本目录
 - 其他项目直接读 index.json，按 fields 或 prompt 使用
 - 图片是白底素材图：服装为隐形人台，发型为无面人台头，姿势为灰色关节人偶
 - 只保留可见特征，不含原图人物身份、背景和文字
@@ -1036,10 +1070,16 @@ function parseJsonLoose(text) {
   throw httpError(502, 'Codex 没有返回有效的 JSON')
 }
 
-async function analyzeAssetReference(referenceImageId) {
+async function analyzeAssetReference(referenceImageIds) {
   const settings = getSettings()
-  const source = await existingAssetSource(referenceImageId)
-  if (!source) throw httpError(404, '参考图不存在，请重新上传')
+  const ids = Array.isArray(referenceImageIds) ? referenceImageIds : [referenceImageIds]
+  const sources = []
+  for (const id of ids) {
+    const source = await existingAssetSource(id)
+    if (!source) throw httpError(404, '参考图不存在，请重新上传')
+    sources.push(source)
+  }
+  if (!sources.length) throw httpError(400, '至少需要一张参考图')
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), 'sleepy-character-lab-assets-'))
   const outFile = path.join(workdir, 'analysis.json')
   const schemaSource = await fs.readFile(new URL('./assets.schema.json', import.meta.url), 'utf8')
@@ -1054,7 +1094,7 @@ async function analyzeAssetReference(referenceImageId) {
     '--ephemeral',
     '-s', 'read-only',
     '-C', workdir,
-    '-i', source.file,
+    ...sources.flatMap((source) => ['-i', source.file]),
     '--output-schema', schemaPath,
     '-o', outFile,
     '--', buildAssetAnalysisPrompt(),
@@ -1092,19 +1132,26 @@ function resolveInside(root, relative) {
   return isInside(root, target) ? target : null
 }
 
-async function generateAssetEntry(type, referenceImageId, rawAsset, sourceUrl) {
-  const source = await existingAssetSource(referenceImageId)
-  if (!source) throw httpError(404, '参考图不存在，请重新上传')
+async function generateAssetEntry(type, referenceImageIds, rawAsset, sourceUrl) {
+  const ids = Array.isArray(referenceImageIds) ? referenceImageIds : [referenceImageIds]
+  const sources = []
+  for (const id of ids) {
+    const source = await existingAssetSource(id)
+    if (!source) throw httpError(404, '参考图不存在，请重新上传')
+    sources.push(source)
+  }
+  if (!sources.length) throw httpError(400, '至少需要一张参考图')
   const asset = normalizeAssetType(type, rawAsset)
   const instruction = buildAssetCodexInstruction(type, buildAssetImagePrompt(type, asset))
-  const image = await generateImageBytes(instruction, source)
+  const image = await generateImageBytes(instruction, sources)
   await ensureAssetDirs()
   const id = type + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7)
   const ext = image.mime === 'image/jpeg' ? '.jpg' : image.mime === 'image/webp' ? '.webp' : '.png'
   const imageRel = type + '/images/' + id + ext
   await writeAtomic(path.join(assetsRoot(), imageRel), image.bytes)
   const size = pngSize(image.bytes)
-  const sourceRel = path.relative(assetsRoot(), source.file).split(path.sep).join('/')
+  const sourceRels = sources.map((source) => path.relative(assetsRoot(), source.file).split(path.sep).join('/'))
+  const sourceRel = sourceRels[0] || ''
   const timestamp = new Date().toISOString()
   const entry = {
     schemaVersion: 1,
@@ -1122,6 +1169,7 @@ async function generateAssetEntry(type, referenceImageId, rawAsset, sourceUrl) {
     height: size.height,
     source: {
       image: sourceRel,
+      images: sourceRels,
       url: typeof sourceUrl === 'string' ? sourceUrl.slice(0, 1000) : '',
     },
     createdAt: timestamp,
@@ -1206,12 +1254,14 @@ async function handleAssetRoute(req, res, sub) {
   if (sub === '/assets/analyze' && req.method === 'POST') {
     if (analyzing) throw httpError(409, '已有一个解析任务在运行')
     const body = await readJson(req, 16 * 1024)
-    const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
-    if (!ID_PATTERN.test(referenceImageId)) throw httpError(400, '请先上传参考图')
-    if (!(await existingAssetSource(referenceImageId))) throw httpError(404, '参考图不存在，请重新上传')
+    const referenceImageIds = readReferenceImageIds(body)
+    if (!referenceImageIds.length) throw httpError(400, '请先上传参考图')
+    for (const id of referenceImageIds) {
+      if (!(await existingAssetSource(id))) throw httpError(404, '参考图不存在，请重新上传')
+    }
     analyzing = true
     try {
-      const analysis = await analyzeAssetReference(referenceImageId)
+      const analysis = await analyzeAssetReference(referenceImageIds)
       return sendJson(res, 200, { analysis })
     } catch (error) {
       const status = typeof error?.status === 'number' ? error.status : 502
@@ -1232,13 +1282,16 @@ async function handleAssetRoute(req, res, sub) {
     const body = await readJson(req, 64 * 1024)
     const type = typeof body.type === 'string' ? body.type : ''
     if (!ASSET_TYPE_SET.has(type)) throw httpError(400, '未知的素材类型')
-    const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
-    if (!ID_PATTERN.test(referenceImageId)) throw httpError(400, '请先上传参考图')
+    const referenceImageIds = readReferenceImageIds(body)
+    if (!referenceImageIds.length) throw httpError(400, '请先上传参考图')
+    for (const id of referenceImageIds) {
+      if (!(await existingAssetSource(id))) throw httpError(404, '参考图不存在，请重新上传')
+    }
     if (!body.asset || typeof body.asset !== 'object' || Array.isArray(body.asset)) throw httpError(400, '缺少素材资料')
     const sourceUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl : ''
     generatingAsset = true
     try {
-      const entry = await generateAssetEntry(type, referenceImageId, body.asset, sourceUrl)
+      const entry = await generateAssetEntry(type, referenceImageIds, body.asset, sourceUrl)
       return sendJson(res, 200, { entry })
     } catch (error) {
       const status = typeof error?.status === 'number' ? error.status : 502
@@ -1428,7 +1481,7 @@ export function apply(ctx, config) {
             try {
               const result = await completeProfile(body.profile || {}, {
                 referencePrompt: body.referencePrompt,
-                referenceImageId: body.referenceImageId,
+                referenceImageIds: readReferenceImageIds(body),
               })
               return sendJson(res, 200, result)
             } catch (error) {
@@ -1488,18 +1541,20 @@ export function apply(ctx, config) {
             if (generating) return sendJson(res, 409, { error: { code: 'busy', message: '已有一个生成任务在运行' } })
             const body = await readJson(req, 64 * 1024)
             const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
-            const referenceImageId = typeof body.referenceImageId === 'string' ? body.referenceImageId : ''
+            const referenceImageIds = readReferenceImageIds(body)
             if (!prompt) return sendJson(res, 400, { error: { code: 'missing-prompt', message: '缺少提示词' } })
             if (prompt.length > getSettings().maxPromptChars) return sendJson(res, 413, { error: { code: 'prompt-too-long', message: '提示词不能超过 ' + getSettings().maxPromptChars + ' 字符' } })
-            if (!ID_PATTERN.test(referenceImageId)) {
+            if (!referenceImageIds.length) {
               return sendJson(res, 400, { error: { code: 'missing-reference', message: '请先上传参考图' } })
             }
-            if (!(await existingImageFile(referenceImageId))) {
-              return sendJson(res, 404, { error: { code: 'reference-not-found', message: '参考图不存在，请重新上传' } })
+            for (const id of referenceImageIds) {
+              if (!(await existingImageFile(id))) {
+                return sendJson(res, 404, { error: { code: 'reference-not-found', message: '参考图不存在，请重新上传' } })
+              }
             }
             generating = true
             try {
-              const image = await generateWithCodex(prompt, referenceImageId)
+              const image = await generateWithCodex(prompt, referenceImageIds)
               res.writeHead(200, {
                 'content-type': image.mime,
                 'cache-control': 'no-store',

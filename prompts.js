@@ -66,13 +66,13 @@ export function buildCardPrompt(profile = {}, notes = '') {
     .map((field) => field.label + '：' + values[field.key])
 
   const lines = [
-    '创作一张横版 4:3 游戏初始角色卡，目标 4K。把一位原创成年角色拍成可供后续换装复用的选角档案。人物的脸、发型、肤色、体型和年龄感以附件参考图为准；下面的文字资料只用来补足参考图没有说明的部分。',
+    '创作一张横版 4:3 游戏初始角色卡，目标 4K。把一位原创成年角色拍成可供后续换装复用的选角档案。人物的脸、发型、肤色、体型和年龄感以附件中的同一角色多张参考图为准；下面的文字资料只用来补足参考图没有说明的部分。',
     '',
     infoLines.length
       ? '角色资料（设定依据，卡面只取年龄、地域、身高、职业和爱好）：\n' + infoLines.join('\n')
       : '角色资料：未提供，按参考图补足。',
     '',
-    '参考图规则：附件是角色参考图。保持同一张脸、同一骨相、同一肤色、同一发型与发色、同一身高和体型；所有视图都必须是同一个人，不换脸、不换族裔、不出现第二个人。参考图的背景、姿势、服装、文字和排版不复制；卡内统一穿素色运动内衣和平角运动短裤，赤足。痣、疤痕、耳饰、发缝等标志性细节保持在人物自身的同一侧。',
+    '参考图规则：附件是同一角色的多张参考图，可能包含不同角度、光线、半身或全身。综合所有图确认同一张脸、同一骨相、同一肤色、同一发型与发色、同一身高和体型；如果图之间有差异，以最清晰、最一致的特征为准，不要当成多个人，也不要平均成陌生人。所有视图都必须是同一个人，不换脸、不换族裔、不出现第二个人。参考图的背景、姿势、服装、文字和排版不复制；卡内统一穿素色运动内衣和平角运动短裤，赤足。痣、疤痕、耳饰、发缝等标志性细节保持在人物自身的同一侧。',
     '',
     castingParagraph(values.gender),
     '妆发与神情：依参考图造型，不改变发际线、发量和发色。缺省时保持干净素妆，不额外添加参考图没有的浓妆或饰品；眉色接近发色而略浅，睫毛在眼尾细细散开，眼线藏在睫毛根部，低饱和玫瑰唇保留自然唇纹。鬓发勾出面颊弧度，两眼清晰可见。目光安静专注，嘴唇自然放松，表情以角色性格为准。柔光均匀照亮眼周，留下鼻翼与下唇的细薄阴影，让五官本身读得清楚。',
@@ -103,7 +103,7 @@ export function buildCodexImagePrompt(prompt) {
     'Do not use shell commands, file editing, browser tools, or any other tool.',
     'Do not ask questions. Do not explain.',
     'After generating the image, reply with only the absolute path of the generated image.',
-    'The attached image is the character reference. Preserve the same person: face, bone structure, hair, skin tone, body shape and proportions. Do not copy its background, pose, clothing, text, or layout.',
+    'The attached images are multiple references of the same character. Preserve the same person: face, bone structure, hair, skin tone, body shape and proportions. Use all images to confirm identity; do not treat them as different people. Do not copy their backgrounds, poses, clothing, text, or layouts.',
     '',
     'Image prompt:',
     prompt,
@@ -155,7 +155,7 @@ export const ASSET_FIELD_DEFS = {
 
 export function buildAssetAnalysisPrompt() {
   return [
-    '分析附件里的成年人物参考图，提取发型、服装、鞋履、姿势四类素材，供角色设计库复用。',
+    '分析附件里的成年人物参考图（可能是同一角色的多张图），提取发型、服装、鞋履、姿势四类素材，供角色设计库复用。',
     '忽略图上的身高尺、文字、边框、水印和其他排版，只看人物本身；如果有多人，只分析画面主体那一个人。',
     '只描述画面里能确认的内容，不编造品牌、材质、版型或看不见的细节；不要复制品牌标志、文字或徽章。',
     '忽略人物身上的工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；不要把它们的名称写进发型、服装、鞋履或姿势字段，也不要把它们当作服装的一部分。',
@@ -190,9 +190,9 @@ export function buildAssetImagePrompt(type, asset) {
   if (type === 'hair') {
     return [
       '生成一张 3:4 竖版、暖白背景的发型素材库展示图。',
-      '把附件参考图中的发型复刻到一具光滑、无五官的米白色人台头和肩颈上。',
+      '综合附件中同一角色的多张参考图，把其中的发型复刻到一具光滑、无五官的米白色人台头和肩颈上。',
       '四分之三正面视角，完整展示长度、分缝、刘海、层次、发色和发质。',
-      '只参考发型；不要复制参考图的人物脸、皮肤、服装、姿势、背景、文字、排版、身高尺或边框。',
+      '只参考发型；不同参考图之间的差异以最清晰、最一致的发型为准；不要复制参考图的人物脸、皮肤、服装、姿势、背景、文字、排版、身高尺或边框。',
       '人台没有眼睛、鼻子、嘴、皮肤纹理，也没有身体；不要出现真人。',
       '人台没有手，不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
       '暖白无缝背景，柔和均匀的棚拍光，头发结构和发丝清晰，主体居中。',
@@ -205,10 +205,10 @@ export function buildAssetImagePrompt(type, asset) {
   if (type === 'outfit') {
     return [
       '生成一张 3:4 竖版、暖白背景的服装素材库展示图。',
-      '把附件参考图中的整套服装穿在隐形人台（ghost mannequin）上，正面全身，完整呈现廓形、层次、面料、配色、结构和细节。',
+      '综合附件中同一角色的多张参考图，把其中的整套服装穿在隐形人台（ghost mannequin）上，正面全身，完整呈现廓形、层次、面料、配色、结构和细节。',
       '如果资料包含鞋履或属于服装的配饰（腰带、饰物），一起展示；没有资料的部位不要添加。',
       '只展示服装、鞋履和属于服装的配饰；不要出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何手持道具。',
-      '只参考服装；不要复制参考图的人物脸、皮肤、头发、姿势、背景、文字、排版、身高尺或边框。',
+      '只参考服装；不同参考图之间的差异以最清晰、最完整的一套为准；不要复制参考图的人物脸、皮肤、头发、姿势、背景、文字、排版、身高尺或边框。',
       '不出现人体、脸、头发或皮肤；服装保持自然穿着形态。',
       '暖白无缝背景，柔和均匀的棚拍光，结构和材质清晰，主体居中。',
       '不要文字、水印、logo、品牌标志、签名或额外道具。',
@@ -220,7 +220,7 @@ export function buildAssetImagePrompt(type, asset) {
   if (type === 'shoe') {
     return [
       '生成一张 3:4 竖版、暖白背景的鞋履素材库展示图。',
-      '把附件参考图中的鞋子复刻成一对独立的鞋履产品图：两只鞋并排或前后错落，四分之三侧面或侧面，完整展示鞋型、鞋头、鞋跟、鞋口、内里、材质、颜色、结构和细节。',
+      '综合附件中同一角色的多张参考图，把其中的鞋子复刻成一对独立的鞋履产品图：两只鞋并排或前后错落，四分之三侧面或侧面，完整展示鞋型、鞋头、鞋跟、鞋口、内里、材质、颜色、结构和细节。',
       '如果参考图是靴子，保留靴筒高度和靴型；如果是运动鞋，保留鞋底、鞋带和鞋面结构；如果是高跟鞋，保留跟型和鞋头。',
       '只展示鞋子本身；不要出现真人的腿、脚、皮肤、袜子、服装、人物、头发、脸、姿势、背景、文字、排版、身高尺或边框。',
       '鞋内保持干净，不要出现脚趾或身体；不要添加参考图没有的装饰、logo 或品牌标志。',
@@ -233,11 +233,11 @@ export function buildAssetImagePrompt(type, asset) {
 
   return [
     '生成一张 3:4 竖版、暖白背景的姿势素材库展示图。',
-    '用一具中性、哑光灰、无五官的关节人偶复刻附件参考图中的姿势，全身入画。',
+    '综合附件中同一角色的多张参考图，用一具中性、哑光灰、无五官的关节人偶复刻其中的姿势，全身入画。',
     '清楚展示重心、四肢角度、手部位置、身体朝向和镜头视角；按资料的机位和构图。',
     '人偶没有头发、脸、服装身份或皮肤；不强调性别和解剖细节，肩、胸、腰、胯保持简洁平滑。',
     '人偶手里不要拿任何东西；不出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何道具。',
-    '只参考姿势；不要复制参考图的人物、服装、背景、文字、排版、身高尺或边框。',
+    '只参考姿势；不同参考图之间的差异以最清晰、最完整的一张为准；不要复制参考图的人物、服装、背景、文字、排版、身高尺或边框。',
     '暖白无缝背景，柔和均匀的棚拍光，轮廓清晰，主体居中。',
     '不要文字、水印、logo、品牌标志、签名或额外道具。',
     ...tail,
@@ -253,7 +253,7 @@ export function buildAssetCodexInstruction(type, prompt) {
     'Do not use shell commands, file editing, browser tools, or any other tool.',
     'Do not ask questions. Do not explain.',
     'After generating the image, reply with only the absolute path of the generated image.',
-    'The attached image is a reference for the ' + label + '. Use it only for the ' + label + '; do not preserve the person, face, skin, background, text, or layout. Do not copy any logo, brand mark, or watermark.',
+    'The attached images are references for the ' + label + ', all of the same character. Use them only for the ' + label + '; do not preserve the person, face, skin, background, text, or layout. Do not copy any logo, brand mark, or watermark.',
     'Do not include badges, lanyards, work passes, tablets, books, phones, bags, cups, or any hand-held props. Do not copy objects the reference person is holding or wearing for work.',
     '',
     'Image prompt:',
@@ -302,7 +302,7 @@ export function buildProfileCompletePrompt(profile = {}, referencePrompt = '') {
     brief
       ? '第一步的参考图提示词（背景知识，用来保持角色设定一致）：\n' + brief
       : '第一步没有参考图提示词。',
-    '如果本次附带了参考图，只用来判断性别、年龄感、气质和造型线索；不要识别或复述真实人物身份，也不要照抄图上的文字。',
+    '如果本次附带了多张参考图，它们属于同一角色；只用来判断性别、年龄感、气质和造型线索；不要识别或复述真实人物身份，也不要照抄图上的文字。',
     '规则：',
     '- 不要修改已有非空字段；只补空字段。',
     '- name 必须与 region 的文化背景匹配：region 是日本 → 日式姓名（汉字或假名）；成都/中国 → 中文姓名；巴黎/法国 → 法文名；纽约/美国 → 英文名；地域不明确时，用与已有线索一致的姓名。',

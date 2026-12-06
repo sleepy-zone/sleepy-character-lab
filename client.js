@@ -6,9 +6,10 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.7.1'
+    const CLIENT_VERSION = '2.8.0'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
+    const MAX_REFERENCE_IMAGES = 6
     const DEFAULT_SETTINGS = {
       version: CLIENT_VERSION,
       libraryDir: '~/Documents/character-lab',
@@ -25,6 +26,14 @@ window.__ModuleLoader__.load({
     function formatBytes(bytes) {
       const mb = bytes / (1024 * 1024)
       return (Number.isInteger(mb) ? String(mb) : mb.toFixed(1)) + ' MB'
+    }
+
+    function fileArray(input) {
+      if (!input) return []
+      if (Array.isArray(input)) return input.filter(Boolean)
+      if (typeof File !== 'undefined' && input instanceof File) return [input]
+      if (typeof input.length === 'number') return Array.from(input).filter(Boolean)
+      return [input]
     }
 
     async function fetchConfig() {
@@ -954,6 +963,16 @@ window.__ModuleLoader__.load({
         border-radius: var(--dsw-radius-sm, 6px);
         background: var(--dsw-alias-bg-layer-2, #f4f2e7);
       }
+      .scl-ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; width: 100%; padding: 8px; }
+      .scl-ref-tile { position: relative; overflow: hidden; border: 1px solid var(--dsw-alias-border-l1, #e6e5e0); border-radius: var(--dsw-radius-md, 8px); background: var(--dsw-alias-bg-layer-1, #fff); }
+      .scl-ref-tile .scl-image-trigger { display: block; }
+      .scl-ref-tile img { display: block; width: 100%; max-height: 260px; object-fit: contain; background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
+      .scl-ref-remove { position: absolute; top: 6px; right: 6px; padding: 2px 6px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font: inherit; font-size: 9px; cursor: pointer; }
+      .scl-ref-remove:disabled { opacity: .5; cursor: not-allowed; }
+      .scl-ref-mini-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+      .scl-ref-mini-grid .scl-ref-tile { width: 64px; }
+      .scl-ref-mini-grid .scl-ref-tile img { max-height: 82px; }
+      .scl-ref-mini-multi { align-items: flex-start; }
       .scl-ref-stage {
         display: flex;
         align-items: center;
@@ -1225,6 +1244,19 @@ window.__ModuleLoader__.load({
       if (!response.ok && response.status !== 404) throw new Error('图片删除失败（HTTP ' + response.status + '）')
     }
 
+    function readReferenceIds(raw) {
+      const ids = []
+      const push = (id) => {
+        if (typeof id !== 'string' || !id || ids.includes(id) || ids.length >= MAX_REFERENCE_IMAGES) return
+        ids.push(id)
+      }
+      if (Array.isArray(raw?.referenceImageIds)) {
+        for (const id of raw.referenceImageIds) push(id)
+      }
+      push(raw?.referenceImageId)
+      return ids
+    }
+
     function blankCharacter() {
       return {
         schemaVersion: 3,
@@ -1232,6 +1264,7 @@ window.__ModuleLoader__.load({
         profile: prompts.blankProfile(),
         notes: '',
         referenceImageId: null,
+        referenceImageIds: [],
         referenceSource: null,
         referencePrompt: '',
         card: null,
@@ -1279,13 +1312,15 @@ window.__ModuleLoader__.load({
                 if (typeof raw.profile[key] === 'string') profile[key] = raw.profile[key]
               }
             }
-            const referenceImageId = typeof raw?.referenceImageId === 'string' ? raw.referenceImageId : null
+            const referenceImageIds = readReferenceIds(raw)
+            const referenceImageId = referenceImageIds[0] || null
             return {
               schemaVersion: 3,
               id: typeof raw?.id === 'string' ? raw.id : uid('char'),
               profile,
               notes: typeof raw?.notes === 'string' ? raw.notes : '',
               referenceImageId,
+              referenceImageIds,
               referenceSource: ['upload', 'generated', 'path'].includes(raw?.referenceSource)
                 ? raw.referenceSource
                 : (referenceImageId ? 'upload' : null),
@@ -1621,7 +1656,7 @@ window.__ModuleLoader__.load({
       const [loaded, setLoaded] = useState(false)
       const [loadError, setLoadError] = useState('')
       const [subTab, setSubTab] = useState('ingest')
-      const [refId, setRefId] = useState(null)
+      const [refIds, setRefIds] = useState([])
       const [refUrl, setRefUrl] = useState('')
       const [urlInput, setUrlInput] = useState('')
       const [fetching, setFetching] = useState(false)
@@ -1691,35 +1726,73 @@ window.__ModuleLoader__.load({
         setSelected({ hair: true, outfit: true, shoe: true, pose: true })
       }
 
-      const applyReference = (id, url) => {
-        setRefId(id)
-        setRefUrl(url || '')
+      const addReferences = (ids, url) => {
+        const current = refIds
+        const next = [...current]
+        for (const id of ids) {
+          if (!id || next.includes(id)) continue
+          if (next.length >= MAX_REFERENCE_IMAGES) {
+            notify('最多 ' + MAX_REFERENCE_IMAGES + ' 张参考图')
+            break
+          }
+          next.push(id)
+        }
+        if (next.length === current.length) return false
+        setRefIds(next)
+        if (url) setRefUrl(url)
         resetAnalysis()
+        return true
       }
 
-      const acceptFile = async (file) => {
-        if (!file || busy) return
-        const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
-        if (!looksLikeImage) {
-          notify('请选择 PNG、JPG 或 WebP 图片')
+      const removeReferenceAt = (id) => {
+        if (busy) return
+        const next = refIds.filter((item) => item !== id)
+        setRefIds(next)
+        if (!next.length) setRefUrl('')
+        resetAnalysis()
+        notify('已移除参考图')
+      }
+
+      const acceptFile = async (input) => {
+        if (!input || busy) return
+        const files = fileArray(input)
+        if (!files.length) return
+        const remaining = MAX_REFERENCE_IMAGES - refIds.length
+        if (remaining <= 0) {
+          notify('最多 ' + MAX_REFERENCE_IMAGES + ' 张参考图')
           return
         }
-        if (file.size > settings.maxUploadBytes) {
-          notify('参考图不能超过 ' + formatBytes(settings.maxUploadBytes))
-          return
+        const accepted = []
+        for (const file of files.slice(0, remaining)) {
+          const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
+          if (!looksLikeImage) {
+            notify('请选择 PNG、JPG 或 WebP 图片')
+            continue
+          }
+          if (file.size > settings.maxUploadBytes) {
+            notify('参考图不能超过 ' + formatBytes(settings.maxUploadBytes))
+            continue
+          }
+          accepted.push(file)
         }
+        if (!accepted.length) return
         setUploading(true)
         try {
-          const id = 'ref_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
-          const response = await fetch(API + '/assets/reference/' + id, {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { 'content-type': file.type || 'image/png' },
-            body: file,
-          })
-          if (!response.ok) throw new Error(await readApiError(response, '参考图上传失败'))
-          applyReference(id, '')
-          notify('参考图已上传')
+          const ids = []
+          for (const file of accepted) {
+            const id = 'ref_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
+            const response = await fetch(API + '/assets/reference/' + id, {
+              method: 'PUT',
+              credentials: 'same-origin',
+              headers: { 'content-type': file.type || 'image/png' },
+              body: file,
+            })
+            if (!response.ok) throw new Error(await readApiError(response, '参考图上传失败'))
+            ids.push(id)
+          }
+          if (addReferences(ids, '')) {
+            notify(ids.length > 1 ? '已添加 ' + ids.length + ' 张参考图' : '参考图已上传')
+          }
         } catch (error) {
           notify('参考图上传失败：' + (error.message || '未知错误'), 5000)
         } finally {
@@ -1750,8 +1823,7 @@ window.__ModuleLoader__.load({
           })
           if (!response.ok) throw new Error(await readApiError(response, '抓取参考图失败'))
           const payload = await response.json()
-          applyReference(payload.id, payload.url || url)
-          notify('参考图已抓取')
+          if (addReferences([payload.id], payload.url || url)) notify('参考图已抓取，可以继续添加')
         } catch (error) {
           notify('抓取参考图失败：' + (error.message || '未知错误'), 5000)
         } finally {
@@ -1761,14 +1833,14 @@ window.__ModuleLoader__.load({
 
       const removeReference = () => {
         if (busy) return
-        setRefId(null)
+        setRefIds([])
         setRefUrl('')
         resetAnalysis()
         notify('参考图已移除')
       }
 
       const analyze = async () => {
-        if (!refId) {
+        if (!refIds.length) {
           notify('请先上传或抓取参考图')
           return
         }
@@ -1780,7 +1852,7 @@ window.__ModuleLoader__.load({
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ referenceImageId: refId }),
+            body: JSON.stringify({ referenceImageIds: refIds }),
           })
           if (!response.ok) throw new Error(await readApiError(response, '解析失败'))
           const payload = await response.json()
@@ -1817,7 +1889,7 @@ window.__ModuleLoader__.load({
 
       const generateType = async (type) => {
         const draft = drafts?.[type]
-        if (!draft || !refId) return null
+        if (!draft || !refIds.length) return null
         setStatus((prev) => ({ ...prev, [type]: 'generating' }))
         setErrors((prev) => ({ ...prev, [type]: '' }))
         try {
@@ -1827,7 +1899,7 @@ window.__ModuleLoader__.load({
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
               type,
-              referenceImageId: refId,
+              referenceImageIds: refIds,
               asset: draft,
               sourceUrl: refUrl,
             }),
@@ -1915,43 +1987,55 @@ window.__ModuleLoader__.load({
         onDrop: (e) => {
           e.preventDefault()
           setDragging(false)
-          acceptFile(e.dataTransfer?.files?.[0])
+          acceptFile(e.dataTransfer?.files)
         },
       },
-        h('strong', null, uploading ? '参考图上传中…' : '上传参考图'),
-        h('span', null, '拖入、粘贴图片，或点击选择'),
-        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
+        h('strong', null, uploading ? '参考图上传中…' : refIds.length ? '添加参考图' : '上传参考图'),
+        h('span', null, '拖入、粘贴图片，或点击选择（可多选）'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 每张 ' + formatBytes(settings.maxUploadBytes) + ' 内 · 最多 ' + MAX_REFERENCE_IMAGES + ' 张'),
       )
 
       const renderReferencePanel = () => h('section', { className: 'scl-panel' },
         h('div', { className: 'scl-panel-head' },
           h('div', null,
             h('h2', null, '参考图'),
-            h('p', null, '从一张图里解析发型、服装、鞋履和姿势。'),
+            h('p', null, '同一角色的多张图可以一起解析，角度、光线和细节越全越准。'),
           ),
           h('span', { className: 'scl-badge required' }, '必填'),
         ),
-        refId
-          ? h('div', { className: 'scl-ref' },
-              h(ImageTrigger, {
-                src: API + '/assets/reference/' + refId,
-                alt: '素材参考图',
-                onPreview: setPreviewImage,
-              }),
-              h('div', { className: 'scl-ref-bar' },
-                h(Btn, { onClick: () => fileInput.current?.click(), disabled: busy }, uploading ? '上传中…' : '更换'),
-                h(Btn, { onClick: removeReference, disabled: busy }, '移除'),
-              ),
+        refIds.length
+          ? h('div', { className: 'scl-ref-grid' },
+              ...refIds.map((id, index) => h('div', { key: id, className: 'scl-ref-tile' },
+                h(ImageTrigger, {
+                  src: API + '/assets/reference/' + id,
+                  alt: '素材参考图 ' + (index + 1),
+                  onPreview: setPreviewImage,
+                }),
+                h('button', {
+                  type: 'button',
+                  className: 'scl-ref-remove',
+                  disabled: busy,
+                  onClick: () => removeReferenceAt(id),
+                }, '移除'),
+              )),
             )
-          : dropZone,
+          : null,
+        refIds.length
+          ? h('div', { className: 'scl-ref-bar' },
+              h('span', { className: 'scl-hint', style: { margin: 0 } }, refIds.length + ' 张参考图'),
+              h(Btn, { onClick: removeReference, disabled: busy }, '移除全部'),
+            )
+          : null,
+        dropZone,
         h('input', {
           ref: fileInput,
           type: 'file',
           className: 'scl-asset-file',
           accept: 'image/png,image/jpeg,image/webp',
+          multiple: true,
           style: { display: 'none' },
           onChange: (e) => {
-            acceptFile(e.target.files?.[0])
+            acceptFile(e.target.files)
             e.target.value = ''
           },
         }),
@@ -1969,7 +2053,7 @@ window.__ModuleLoader__.load({
               h(Btn, { onClick: fetchUrl, disabled: busy || !urlInput.trim() }, fetching ? '抓取中…' : '抓取'),
             )
           : null,
-        h('p', { className: 'scl-hint' }, '仅支持 PNG / JPG / WebP，' + formatBytes(settings.maxUploadBytes) + ' 内；请使用你有权使用的参考图。'),
+        h('p', { className: 'scl-hint' }, '仅支持 PNG / JPG / WebP，每张 ' + formatBytes(settings.maxUploadBytes) + ' 内，最多 ' + MAX_REFERENCE_IMAGES + ' 张；请使用你有权使用的参考图。'),
       )
 
       const renderTypesPanel = () => h('section', { className: 'scl-panel' },
@@ -1999,11 +2083,11 @@ window.__ModuleLoader__.load({
         h('button', {
           type: 'button',
           className: 'scl-generate',
-          disabled: !refId || busy,
+          disabled: !refIds.length || busy,
           onClick: analyze,
         }, analyzing ? '解析中…' : '解析参考图'),
         h('p', { className: 'scl-hint' },
-          !refId ? '先上传或抓取一张参考图。' : analyzing ? 'Codex 正在解析，通常 20–40 秒。' : '解析约 20–40 秒；解析后可以改描述再生成。',
+          !refIds.length ? '先上传或抓取一张参考图；可以一次放多张。' : analyzing ? 'Codex 正在解析，通常 20–40 秒。' : '解析约 20–40 秒；同一角色的多张图会一起解析。',
         ),
       )
 
@@ -2093,7 +2177,7 @@ window.__ModuleLoader__.load({
                 h('button', {
                   type: 'button',
                   className: 'scl-generate',
-                  disabled: busy || !refId || state === 'generating',
+                  disabled: busy || !refIds.length || state === 'generating',
                   onClick: () => generateType(type),
                 }, state === 'generating' ? '生成中…' : state === 'error' ? '重试' : '生成素材图'),
                 errors[type] ? h('p', { className: 'scl-error' }, errors[type]) : null,
@@ -2227,7 +2311,7 @@ window.__ModuleLoader__.load({
                       !analysis
                         ? h('div', { className: 'scl-preview-empty' },
                             h('b', null, 'ASSET ANALYSIS'),
-                            h('p', null, refId ? '点「解析参考图」开始。' : '先上传一张参考图。'),
+                            h('p', null, refIds.length ? '点「解析参考图」开始。' : '先上传参考图。'),
                           )
                         : selectedTypes.length
                           ? h('div', { className: 'scl-analyze-grid' },
@@ -2966,7 +3050,11 @@ window.__ModuleLoader__.load({
           ].join(' ').toLowerCase().includes(charQueryText))
         : characters
       const selected = characters.find((character) => character.id === selectedId) || null
-      const referenceId = selected?.referenceImageId || null
+      const referenceIds = selected?.referenceImageIds?.length
+        ? selected.referenceImageIds
+        : selected?.referenceImageId ? [selected.referenceImageId] : []
+      const hasReferences = referenceIds.length > 0
+      const referenceId = referenceIds[0] || null
       const referenceUrl = referenceId ? imageUrl(referenceId) : ''
       const card = selected?.card || null
       const cardUrl = card ? imageUrl(card.imageId) : ''
@@ -2980,6 +3068,7 @@ window.__ModuleLoader__.load({
           : selected?.referenceSource === 'upload'
             ? '本地上传'
             : '未设置'
+      const referenceCountLabel = referenceIds.length > 1 ? referenceIds.length + ' 张参考图' : referenceSourceLabel
 
       const updateCharacter = (id, patch) => {
         setStore((prev) => ({
@@ -3018,7 +3107,7 @@ window.__ModuleLoader__.load({
       const openCharacter = (character) => {
         setSelectedId(character.id)
         setView('editor')
-        setStep(character.referenceImageId || character.card ? 2 : 1)
+        setStep(character.referenceImageIds?.length || character.referenceImageId || character.card ? 2 : 1)
         setRefMode(character.referenceSource === 'generated' ? 'generate' : character.referenceSource === 'path' ? 'path' : 'upload')
         setRefPrompt(character.referencePrompt || '')
         setPathInput('')
@@ -3039,12 +3128,16 @@ window.__ModuleLoader__.load({
         if (!character) return
         if (!window.confirm('删除「' + (character.profile?.name || '未命名角色') + '」？')) return
         const ids = new Set()
-        if (character.referenceImageId) ids.add(character.referenceImageId)
+        for (const id of (character.referenceImageIds?.length ? character.referenceImageIds : [character.referenceImageId])) {
+          if (id) ids.add(id)
+        }
         if (character.card?.imageId) ids.add(character.card.imageId)
         const usedElsewhere = new Set()
         for (const other of store.characters) {
           if (other.id === character.id) continue
-          if (other.referenceImageId) usedElsewhere.add(other.referenceImageId)
+          for (const id of (other.referenceImageIds?.length ? other.referenceImageIds : [other.referenceImageId])) {
+            if (id) usedElsewhere.add(id)
+          }
           if (other.card?.imageId) usedElsewhere.add(other.card.imageId)
         }
         setStore((prev) => ({ ...prev, characters: prev.characters.filter((item) => item.id !== character.id) }))
@@ -3059,40 +3152,108 @@ window.__ModuleLoader__.load({
         notify('角色已删除')
       }
 
-      const setReference = (imageId, source, prompt) => {
-        if (!selected) return
-        const previous = selected.referenceImageId
-        updateSelected({
-          referenceImageId: imageId,
-          referenceSource: imageId ? source : null,
-          referencePrompt: imageId ? (prompt || '') : '',
-        })
-        if (previous && previous !== imageId) {
-          const usedElsewhere = store.characters.some((other) => (
-            other.id !== selected.id
-            && (other.referenceImageId === previous || other.card?.imageId === previous)
-          ))
-          if (!usedElsewhere && previous !== selected.card?.imageId) discardImage(previous)
+      const currentReferenceIds = (character) => (
+        character?.referenceImageIds?.length ? character.referenceImageIds : character?.referenceImageId ? [character.referenceImageId] : []
+      )
+
+      const addReferences = (imageIds, source, prompt) => {
+        if (!selected || !imageIds.length) return false
+        const current = currentReferenceIds(selected)
+        const next = [...current]
+        for (const imageId of imageIds) {
+          if (!imageId || next.includes(imageId)) continue
+          if (next.length >= MAX_REFERENCE_IMAGES) {
+            notify('最多 ' + MAX_REFERENCE_IMAGES + ' 张参考图')
+            break
+          }
+          next.push(imageId)
         }
+        if (next.length === current.length) return false
+        updateSelected({
+          referenceImageIds: next,
+          referenceImageId: next[0],
+          referenceSource: source,
+          referencePrompt: prompt || selected.referencePrompt || '',
+        })
+        return true
       }
 
-      const acceptFile = async (file) => {
-        if (!file || !selected || busy) return
-        const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
-        if (!looksLikeImage) {
-          notify('请选择 PNG、JPG 或 WebP 图片')
+      const removeReferenceImage = (imageId) => {
+        if (!selected || !imageId) return
+        const current = currentReferenceIds(selected)
+        const next = current.filter((id) => id !== imageId)
+        updateSelected({
+          referenceImageIds: next,
+          referenceImageId: next[0] || null,
+          referenceSource: next.length ? selected.referenceSource : null,
+          referencePrompt: next.length ? selected.referencePrompt : '',
+        })
+        const usedElsewhere = store.characters.some((other) => (
+          other.id !== selected.id
+          && (currentReferenceIds(other).includes(imageId) || other.card?.imageId === imageId)
+        )) || next.includes(imageId) || selected.card?.imageId === imageId
+        if (!usedElsewhere) discardImage(imageId)
+        notify('已移除参考图')
+      }
+
+      const removeAllReferences = () => {
+        if (!selected) return
+        const current = currentReferenceIds(selected)
+        const next = []
+        updateSelected({
+          referenceImageIds: next,
+          referenceImageId: null,
+          referenceSource: null,
+          referencePrompt: '',
+        })
+        const usedElsewhere = new Set()
+        for (const other of store.characters) {
+          if (other.id === selected.id) continue
+          for (const id of currentReferenceIds(other)) usedElsewhere.add(id)
+          if (other.card?.imageId) usedElsewhere.add(other.card.imageId)
+        }
+        if (selected.card?.imageId) usedElsewhere.add(selected.card.imageId)
+        for (const id of current) {
+          if (!usedElsewhere.has(id)) discardImage(id)
+        }
+        setStep(1)
+        notify('参考图已移除')
+      }
+
+      const acceptFile = async (input) => {
+        if (!input || !selected || busy) return
+        const files = fileArray(input)
+        if (!files.length) return
+        const remaining = MAX_REFERENCE_IMAGES - currentReferenceIds(selected).length
+        if (remaining <= 0) {
+          notify('最多 ' + MAX_REFERENCE_IMAGES + ' 张参考图')
           return
         }
-        if (file.size > settings.maxUploadBytes) {
-          notify('参考图不能超过 ' + formatBytes(settings.maxUploadBytes))
-          return
+        const accepted = []
+        for (const file of files.slice(0, remaining)) {
+          const looksLikeImage = /^image\/(png|jpeg|webp)$/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name || '')
+          if (!looksLikeImage) {
+            notify('请选择 PNG、JPG 或 WebP 图片')
+            continue
+          }
+          if (file.size > settings.maxUploadBytes) {
+            notify('参考图不能超过 ' + formatBytes(settings.maxUploadBytes))
+            continue
+          }
+          accepted.push(file)
         }
+        if (!accepted.length) return
         setUploading(true)
         try {
-          const imageId = uid('img')
-          await putLibraryImage(imageId, file)
-          setReference(imageId, 'upload', '')
-          notify('参考图已上传')
+          const imageIds = []
+          for (const file of accepted) {
+            const imageId = uid('img')
+            await putLibraryImage(imageId, file)
+            imageIds.push(imageId)
+          }
+          if (addReferences(imageIds, 'upload', '')) {
+            notify(imageIds.length > 1 ? '已添加 ' + imageIds.length + ' 张参考图' : '参考图已上传')
+          }
         } catch (error) {
           notify('参考图上传失败：' + (error.message || '未知错误'), 5000)
         } finally {
@@ -3120,8 +3281,7 @@ window.__ModuleLoader__.load({
           })
           if (!response.ok) throw new Error(await readApiError(response, '参考图生成失败'))
           const payload = await response.json()
-          setReference(payload.imageId, 'generated', prompt)
-          notify('参考图已生成，可以下一步')
+          if (addReferences([payload.imageId], 'generated', prompt)) notify('参考图已生成，可以继续添加或下一步')
         } catch (error) {
           notify('参考图生成失败：' + (error.message || '未知错误'), 6000)
         } finally {
@@ -3146,9 +3306,8 @@ window.__ModuleLoader__.load({
           })
           if (!response.ok) throw new Error(await readApiError(response, '参考图导入失败'))
           const payload = await response.json()
-          setReference(payload.imageId, 'path', '')
+          if (addReferences([payload.imageId], 'path', '')) notify('参考图已导入' + (payload.name ? '：' + payload.name : ''))
           setPathInput('')
-          notify('参考图已导入' + (payload.name ? '：' + payload.name : ''))
         } catch (error) {
           notify('参考图导入失败：' + (error.message || '未知错误'), 6000)
         } finally {
@@ -3156,12 +3315,6 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const removeReference = () => {
-        if (!selected || busy) return
-        setReference(null, null, '')
-        setStep(1)
-        notify('参考图已移除')
-      }
 
       const completeProfile = async () => {
         if (!selected || busy) return
@@ -3174,7 +3327,7 @@ window.__ModuleLoader__.load({
             body: JSON.stringify({
               profile: selected.profile,
               referencePrompt: selected.referencePrompt || '',
-              referenceImageId: selected.referenceImageId || '',
+              referenceImageIds: referenceIds,
             }),
           })
           if (!response.ok) throw new Error(await readApiError(response, '基本信息补全失败'))
@@ -3192,7 +3345,7 @@ window.__ModuleLoader__.load({
 
       const generateCard = async () => {
         if (!selected || busy) return
-        if (!selected.referenceImageId) {
+        if (!referenceIds.length) {
           notify('先设置参考图')
           return
         }
@@ -3209,7 +3362,7 @@ window.__ModuleLoader__.load({
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json', accept: 'image/png, image/jpeg, image/webp, application/json' },
-            body: JSON.stringify({ prompt, referenceImageId: selected.referenceImageId }),
+            body: JSON.stringify({ prompt, referenceImageIds: referenceIds }),
           })
           if (!response.ok) {
             let message = '生成失败（HTTP ' + response.status + '）'
@@ -3241,9 +3394,10 @@ window.__ModuleLoader__.load({
           if (oldCard && oldCard.imageId !== imageId) {
             const usedElsewhere = store.characters.some((other) => (
               other.id !== selected.id
-              && (other.referenceImageId === oldCard.imageId || other.card?.imageId === oldCard.imageId)
+              && ((other.referenceImageIds?.length ? other.referenceImageIds : [other.referenceImageId]).includes(oldCard.imageId)
+                || other.card?.imageId === oldCard.imageId)
             ))
-            if (!usedElsewhere && oldCard.imageId !== selected.referenceImageId) discardImage(oldCard.imageId)
+            if (!usedElsewhere && !referenceIds.includes(oldCard.imageId)) discardImage(oldCard.imageId)
           }
           notify('角色卡已生成', 4200)
         } catch (error) {
@@ -3281,12 +3435,12 @@ window.__ModuleLoader__.load({
         onDrop: (e) => {
           e.preventDefault()
           setDragging(false)
-          acceptFile(e.dataTransfer?.files?.[0])
+          acceptFile(e.dataTransfer?.files)
         },
       },
-        h('strong', null, uploading ? '参考图上传中…' : referenceId ? '上传新参考图' : '上传参考图'),
-        h('span', null, '拖入、粘贴图片，或点击选择'),
-        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · ' + formatBytes(settings.maxUploadBytes) + ' 内'),
+        h('strong', null, uploading ? '参考图上传中…' : hasReferences ? '添加参考图' : '上传参考图'),
+        h('span', null, '拖入、粘贴图片，或点击选择（可多选）'),
+        h('span', { className: 'scl-drop-meta' }, 'PNG / JPG / WebP · 每张 ' + formatBytes(settings.maxUploadBytes) + ' 内 · 最多 ' + MAX_REFERENCE_IMAGES + ' 张'),
       )
 
       const addRender = (render) => {
@@ -3296,7 +3450,8 @@ window.__ModuleLoader__.load({
       const deleteRender = async (render) => {
         setStore((prev) => ({ ...prev, renders: (prev.renders || []).filter((item) => item.id !== render.id) }))
         const used = store.characters.some((character) => (
-          character.referenceImageId === render.imageId || character.card?.imageId === render.imageId
+          (character.referenceImageIds?.length ? character.referenceImageIds : [character.referenceImageId]).includes(render.imageId)
+          || character.card?.imageId === render.imageId
         )) || (store.renders || []).some((item) => item.id !== render.id && item.imageId === render.imageId)
         if (!used) await discardImage(render.imageId)
         notify('角色图已删除')
@@ -3422,9 +3577,10 @@ window.__ModuleLoader__.load({
               type: 'file',
               className: 'scl-card-file',
               accept: 'image/png,image/jpeg,image/webp',
+              multiple: true,
               style: { display: 'none' },
               onChange: (e) => {
-                acceptFile(e.target.files?.[0])
+                acceptFile(e.target.files)
                 e.target.value = ''
               },
             }),
@@ -3436,29 +3592,39 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scl-panel-head' },
               h('div', null,
                 h('h2', null, '参考图'),
-                h('p', null, referenceId ? referenceSourceLabel + ' · 已设置' : '设置后在这里查看'),
+                h('p', null, hasReferences ? referenceCountLabel + ' · 已设置' : '设置后在这里查看'),
               ),
-              referenceId ? h('span', { className: 'scl-badge' }, '已设置') : null,
+              hasReferences ? h('span', { className: 'scl-badge' }, referenceIds.length + ' 张') : null,
             ),
-            referenceId
+            hasReferences
               ? h('div', { className: 'scl-ref-stage' },
-                  h(ImageTrigger, {
-                    src: referenceUrl,
-                    alt: '角色参考图',
-                    onPreview: setPreviewImage,
-                  }),
+                  h('div', { className: 'scl-ref-grid' },
+                    ...referenceIds.map((id, index) => h('div', { key: id, className: 'scl-ref-tile' },
+                      h(ImageTrigger, {
+                        src: imageUrl(id),
+                        alt: '角色参考图 ' + (index + 1),
+                        onPreview: setPreviewImage,
+                      }),
+                      h('button', {
+                        type: 'button',
+                        className: 'scl-ref-remove',
+                        disabled: busy,
+                        onClick: () => removeReferenceImage(id),
+                      }, '移除'),
+                    )),
+                  ),
                 )
               : h('div', { className: 'scl-ref-stage scl-ref-stage-empty' },
                   h('div', { className: 'scl-preview-empty' },
                     h('b', null, 'REFERENCE'),
                     h('p', null, '上传、生成或导入后，参考图会显示在这里。'),
-                    h('p', null, '干净、单人、正面；脸、发型、肤色和体型会作为角色身份依据。'),
+                    h('p', null, '同一角色的多张图，角度、光线和细节越全，生成越准。'),
                   ),
                 ),
-            referenceId
+            hasReferences
               ? h('div', { className: 'scl-ref-bar' },
-                  h('span', { className: 'scl-hint', style: { margin: 0 } }, referenceSourceLabel),
-                  h(Btn, { onClick: removeReference, disabled: busy }, '移除参考图'),
+                  h('span', { className: 'scl-hint', style: { margin: 0 } }, referenceCountLabel),
+                  h(Btn, { onClick: removeAllReferences, disabled: busy }, '移除全部'),
                 )
               : null,
           ),
@@ -3471,18 +3637,22 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scl-panel-head' },
               h('div', null,
                 h('h2', null, '参考图'),
-                h('p', null, referenceId ? referenceSourceLabel + '；换参考图会影响下一次生成。' : '还没有参考图；设置后可以重新生成。'),
+                h('p', null, hasReferences ? referenceCountLabel + '；换参考图会影响下一次生成。' : '还没有参考图；设置后可以重新生成。'),
               ),
               h('div', { className: 'scl-actions' },
-                h(Btn, { onClick: () => setStep(1), disabled: busy }, referenceId ? '更换' : '设置'),
+                h(Btn, { onClick: () => setStep(1), disabled: busy }, hasReferences ? '更换' : '设置'),
               ),
             ),
-            referenceId
-              ? h('div', { className: 'scl-ref-mini' },
-                  h(ImageTrigger, { src: referenceUrl, alt: '角色参考图', onPreview: setPreviewImage }),
+            hasReferences
+              ? h('div', { className: 'scl-ref-mini scl-ref-mini-multi' },
+                  h('div', { className: 'scl-ref-mini-grid' },
+                    ...referenceIds.map((id, index) => h('div', { key: id, className: 'scl-ref-tile' },
+                      h(ImageTrigger, { src: imageUrl(id), alt: '角色参考图 ' + (index + 1), onPreview: setPreviewImage }),
+                    )),
+                  ),
                   h('div', null,
-                    h('strong', null, '已设置'),
-                    h('span', null, referenceSourceLabel),
+                    h('strong', null, referenceIds.length + ' 张参考图'),
+                    h('span', null, '会一起用于下一次生成'),
                   ),
                 )
               : h('div', { className: 'scl-ref-mini' },
@@ -3542,7 +3712,7 @@ window.__ModuleLoader__.load({
                 h('button', {
                   type: 'button',
                   className: 'scl-generate scl-generate-inline',
-                  disabled: busy || !referenceId,
+                  disabled: busy || !hasReferences,
                   onClick: generateCard,
                 }, generating ? '生成中…' : '生成角色卡'),
                 h(IconBtn, {
@@ -3572,11 +3742,11 @@ window.__ModuleLoader__.load({
                     })
                   : h('div', { className: 'scl-preview-empty' },
                       h('b', null, 'CHARACTER CARD'),
-                      h('p', null, referenceId ? '点「生成角色卡」开始。' : '先回第一步设置参考图。'),
+                      h('p', null, hasReferences ? '点「生成角色卡」开始。' : '先回第一步设置参考图。'),
                     ),
             ),
             h('p', { className: 'scl-hint' },
-              !referenceId
+              !hasReferences
                 ? '当前角色卡可以查看；设置参考图后才能重新生成。'
                 : generating
                   ? '正在生成，通常需要 30–90 秒。'
@@ -3608,15 +3778,15 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button',
             className: 'scl-step' + (step === 2 ? ' active' : ''),
-            disabled: busy || (!referenceId && !card),
-            onClick: () => (referenceId || card) ? setStep(2) : notify('先设置参考图'),
+            disabled: busy || (!hasReferences && !card),
+            onClick: () => (hasReferences || card) ? setStep(2) : notify('先设置参考图'),
           }, '02 基本信息'),
         ),
         h('div', { className: 'scl-step-nav' },
           h('span', { className: 'scl-step-nav-hint' },
             step === 1
-              ? (referenceId ? '参考图已设置' : '参考图必填')
-              : (referenceId ? '检查资料后生成角色卡' : '设置参考图后才能重新生成'),
+              ? (hasReferences ? referenceCountLabel + ' · 已设置' : '参考图必填')
+              : (hasReferences ? '检查资料后生成角色卡' : '设置参考图后才能重新生成'),
           ),
           h('div', { className: 'scl-actions' },
             step === 1
@@ -3626,13 +3796,13 @@ window.__ModuleLoader__.load({
               ? h('button', {
                   type: 'button',
                   className: 'scl-generate scl-generate-inline',
-                  disabled: busy || !referenceId,
+                  disabled: busy || !hasReferences,
                   onClick: () => setStep(2),
                 }, '下一步：基本信息 →')
               : h('button', {
                   type: 'button',
                   className: 'scl-generate scl-generate-inline',
-                  disabled: busy || !referenceId,
+                  disabled: busy || !hasReferences,
                   onClick: generateCard,
                 }, generating ? '生成中…' : '生成角色卡 →'),
           ),

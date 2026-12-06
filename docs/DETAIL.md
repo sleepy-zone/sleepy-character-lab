@@ -24,19 +24,19 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 
 第一步是左右两栏：左边选来源，右边展示参考图；顶部有明确的「← 返回列表 / 下一步：基本信息 →」。
 
-参考图必填，三种来源：
+参考图必填，可多张（最多 6 张）；三种来源：
 
-- **上传**：拖入、粘贴或选择 PNG / JPG / WebP，20 MB 内。
+- **上传**：拖入、粘贴或选择 PNG / JPG / WebP，20 MB 内；同一角色可多选。
 - **Codex 生成**：输入角色提示词，例如「日本女性，28 岁，齐颈短发，摄影师，米色背景，全身正面参考图」；Codex 生成一张干净的身份参考图。
 - **本地路径**：输入绝对路径、`~/...` 或 `file://` 路径；Host 读取后复制进本地库。
 
-参考图会作为角色身份依据。设置后点「下一步：基本信息」。
+多张参考图会一起作为角色身份依据。设置后点「下一步：基本信息」。
 
 ### 新建角色：第二步 基本信息 + 生成
 
 - 8 个字段：姓名、性别、年龄、地区、身高、职业、爱好、性格
 - **Codex 补全**：完全由 Codex 生成，只补空字段，不覆盖已填内容
-- 补全时会参考第一步的参考图提示词和参考图本身作为背景知识；名称仍按地区文化生成
+- 补全时会参考第一步的参考图提示词和多张参考图作为背景知识；名称仍按地区文化生成
 - 第二步顶部有「← 上一步：参考图 / 生成角色卡 →」
 - 姓名按地区文化生成：地区填「日本」→ 日式姓名；填「成都 / 中国」→ 中文姓名；填「巴黎 / 法国」→ 法文名；填「纽约 / 美国」→ 英文名
 - 年龄保持成年；身高和职业、爱好、性格与整体设定协调
@@ -50,7 +50,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 ### 入库
 
 ```text
-上传 / 粘贴参考图，或粘贴图片 URL
+上传 / 粘贴同一角色的多张参考图，或粘贴图片 URL
 → 勾选发型 / 服装 / 鞋履 / 姿势
 → 点「解析参考图」
 → 校对名称、描述、prompt、字段
@@ -65,7 +65,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 - **鞋履**：一对鞋的产品图，四分之三侧面或侧面；不出现真人腿脚；单独生成，用于替换
 - **姿势**：灰色关节人偶，全身
 
-四类图都是 3:4 竖版、暖白无缝背景，目标 1086×1448 或更高。参考图只作为结构依据，不复制原人物身份、背景、文字或排版。
+同一角色的多张参考图会一起用于解析和出图。四类图都是 3:4 竖版、暖白无缝背景，目标 1086×1448 或更高。参考图只作为结构依据，不复制原人物身份、背景、文字或排版。
 
 解析和出图会明确忽略工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；即使参考图里出现，也不会写进素材字段，也不会画进新图。
 
@@ -137,6 +137,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
       },
       "notes": "",
       "referenceImageId": "img_...",
+      "referenceImageIds": ["img_...", "img_..."],
       "referenceSource": "generated",
       "referencePrompt": "日本女性，28 岁，齐颈短发，摄影师……",
       "card": {
@@ -154,6 +155,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 ```
 
 - 一个角色一张当前角色卡；重新生成替换旧卡
+- 角色参考图可多张（最多 6 张），会一起用于补全、生成卡和素材解析
 - `referenceSource`：`upload` / `generated` / `path`
 - `renders`：最近生成的角色图记录，字段包括 `imageId`、`prompt`、`characterId`、`characterName`、`sourceType`、`assetIds`、`assetLabels`、`notes`、`createdAt`
 - 旧 v2（draft + cards）会在读取时迁移成每个卡一个角色；旧 v1 先迁移到 v2 再迁移到 v3
@@ -161,7 +163,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 
 ### 素材库
 
-每个类型 `index.json` + 图片 + 缩略图，条目包含 `name`、`nameEn`、`desc`、`prompt`、`tags`、`fields`、`image`、`thumb`、`source`。格式说明由 `library/README.md` 自动生成，其他项目直接读 JSON。
+每个类型 `index.json` + 图片 + 缩略图，条目包含 `name`、`nameEn`、`desc`、`prompt`、`tags`、`fields`、`image`、`thumb`、`source`；`source.images` 记录本次解析用到的多张参考图。格式说明由 `library/README.md` 自动生成，其他项目直接读 JSON。
 
 ## 网络参考图
 
@@ -200,5 +202,5 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 - 只做角色卡、素材库和角色图，不做云同步、账号或付费
 - 角色卡只支持成年角色；不生成裸露、性化或色情内容
 - 参考图必须是你有权使用的图片；不复制品牌标志或现有 IP
-- 素材库一次处理一张参考图，一张图默认出四类（发型 / 服装 / 鞋履 / 姿势）
+- 素材库一次最多 6 张同一角色参考图；默认出四类（发型 / 服装 / 鞋履 / 姿势）
 - 素材库入库后暂不支持改元数据，只能删除重做

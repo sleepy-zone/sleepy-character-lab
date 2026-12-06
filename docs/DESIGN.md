@@ -1,6 +1,6 @@
 # SleepyZone Character Studio — 设计文档
 
-- 状态：v8.2 — 角色列表 + 两步创建 + 素材库（鞋履独立备份）+ 角色图（套装自带鞋履，可按需替换）
+- 状态：v8.3 — 角色列表 + 两步创建（多参考图）+ 素材库（多参考图、鞋履独立备份）+ 角色图
 - 日期：2026-12-02
 - 目标运行环境：DeepSeek Harness `0.2.2-rc.5`（Desktop profile）
 - 插件目录：仓库根目录
@@ -26,8 +26,8 @@
 - 创建角色是两步流程：参考图 → 基本信息与生成
 - 参考图三种来源：上传（含粘贴）/ Codex 生成 / 本地路径
 - 基本信息支持 Codex 补全，姓名按地区文化生成
-- 一个角色一张当前角色卡；重新生成替换旧卡
-- 素材库：发型 / 服装 / 鞋履 / 姿势四类，白底素材图；服装素材保留整套造型的鞋履，鞋履另存一份用于替换
+- 一个角色一张当前角色卡；重新生成替换旧卡；参考图可多张
+- 素材库：发型 / 服装 / 鞋履 / 姿势四类，白底素材图；服装素材保留整套造型的鞋履，鞋履另存一份用于替换；一次解析可放多张同一角色参考图
 - 素材库存 `~/Documents/character-lab/library/`
 - 使用本机 Codex CLI：文本、视觉解析和图片生成
 - 只支持成年角色；不生成裸露、性化内容
@@ -227,6 +227,7 @@ interface Character {
   profile: Profile
   notes: string
   referenceImageId: string | null
+  referenceImageIds: string[]
   referenceSource: 'upload' | 'generated' | 'path' | null
   referencePrompt: string
   card: Card | null
@@ -290,13 +291,13 @@ interface AssetEntry {
   thumb: string
   width: number
   height: number
-  source: { image: string; url: string }
+  source: { image: string; images: string[]; url: string }
   createdAt: string
   updatedAt: string
 }
 ```
 
-- `image` / `thumb` / `source.image` 相对 `library/`
+- `image` / `thumb` / `source.image` / `source.images` 相对 `library/`
 - 发型字段：length / bangs / texture / color / styling
 - 服装字段：silhouette / pieces / layers / fabrics / details / palette
 - 鞋履字段：style / toe / heel / material / color / details
@@ -314,10 +315,10 @@ interface AssetEntry {
 | --- | --- | --- |
 | GET / PUT | `/library` | v3 角色库；读取时迁移 v1 / v2 |
 | GET / PUT / DELETE | `/image/:id` | 卡图 / 参考图 |
-| POST | `/profile/complete` | `{ profile, referencePrompt, referenceImageId }` → Codex 补全空字段 |
+| POST | `/profile/complete` | `{ profile, referencePrompt, referenceImageIds }` → Codex 补全空字段 |
 | POST | `/reference/generate` | `{ prompt }` → Codex 生成参考图 |
 | POST | `/reference/import` | `{ path }` → 本地图片入库 |
-| POST | `/generate` | `{ prompt, referenceImageId }` → 角色卡 |
+| POST | `/generate` | `{ prompt, referenceImageIds }` → 角色卡 |
 | POST | `/render` | `{ prompt, referenceImageId? }` → 角色图（参考图可选） |
 | GET | `/prompts.js` | 浏览器动态导入 |
 | GET | `/health` | 运行状态 |
@@ -330,8 +331,8 @@ interface AssetEntry {
 | GET | `/assets/info` | 库目录 + 数量 |
 | GET / PUT / DELETE | `/assets/reference/:id` | 素材参考图 |
 | POST | `/assets/fetch` | `{ url }` 抓取网络图片 |
-| POST | `/assets/analyze` | `{ referenceImageId }` → 四类解析（含鞋履） |
-| POST | `/assets/generate` | `{ type, referenceImageId, asset, sourceUrl }`；`type` 含 shoe |
+| POST | `/assets/analyze` | `{ referenceImageIds }` → 四类解析（含鞋履） |
+| POST | `/assets/generate` | `{ type, referenceImageIds, asset, sourceUrl }`；`type` 含 shoe |
 | GET / PUT | `/assets/:type/thumb/:id` | 列表缩略图 |
 | GET | `/assets/:type/image/:id` | 素材图 |
 | GET / DELETE | `/assets/:type/:id` | 单条素材 |
@@ -420,7 +421,7 @@ Host 只把“当前为空且结果非空”的字段合并回去。
 
 - 解析：`buildAssetAnalysisPrompt` + `assets.schema.json`；四类，忽略工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具，姿势只描述身体姿态
 - 服装和鞋履在参考图里是一体的：服装的 desc / prompt / fields 和服装素材图都包含整套造型的鞋履；鞋履另外单列一份，用于替换
-- 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台含鞋、鞋履一对鞋产品图、姿势灰色人偶）；最终检查明确排除上述道具
+- 素材图：`buildAssetImagePrompt`（发型无面人台、服装隐形人台含鞋、鞋履一对鞋产品图、姿势灰色人偶）；多张参考图一起用于确认；最终检查明确排除上述道具
 - 外层：`buildAssetCodexInstruction` 再次排除手持物品
 
 ---
@@ -454,7 +455,7 @@ codex exec -m gpt-6-sol
 ```
 
 - 基本信息补全：`profile.schema.json`，120 秒
-- 素材解析：`assets.schema.json`，180 秒
+- 素材解析：`assets.schema.json`，180 秒；多张参考图一起作为 `-i`
 - Schema 运行时复制到临时目录，兼容打包
 
 ---
@@ -514,7 +515,7 @@ codex exec -m gpt-6-sol
 - 删除角色会删除参考图和卡图，没有回收站
 - 基本信息补全只补空字段；想重写已有字段要手动清空再补全
 - Codex 参考图的构图/服装不保证完全遵循提示词
-- 素材库一次一张参考图，一张图默认四类（发型 / 服装 / 鞋履 / 姿势）
+- 素材库一次最多 6 张同一角色参考图；默认四类（发型 / 服装 / 鞋履 / 姿势）
 - 角色图没有缩略图，最近生成直接用原图
 - 角色图最多展示最近 8 张，但记录不自动清理
 - 入库后不能改素材元数据
