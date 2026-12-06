@@ -161,6 +161,7 @@ export function buildAssetAnalysisPrompt() {
     '忽略人物身上的工牌、挂绳、工作牌、平板、书、手机、杯子、包和手持道具；不要把它们的名称写进发型、服装、鞋履或姿势字段，也不要把它们当作服装的一部分。',
     '服装和鞋履在参考图里通常是一体的：服装的 desc、prompt 和 fields 可以描述整套造型里的鞋履，因为服装素材图会和鞋一起展示；鞋履另外单独提取一份，用于角色图里替换。',
     '鞋履这一类只描述鞋子本身（鞋型、鞋头、鞋跟、材质、颜色、结构、细节、袜饰）；如果参考图没有露出鞋子，鞋履写“未露出鞋履”，不要编造具体款式。',
+    '第一张附件是主参考：姿势、机位和构图以第一张为准；其他附件只用于交叉确认同一角色的脸、发型、服装和鞋履细节，不要用其他图替换主参考的姿势。',
     '姿势只描述身体姿态，不描述手里拿着什么。',
     '参考图可能是角色卡或拼图；只提取其中一套最完整的发型、服装、鞋履和姿势。',
     '每类给出：中文短名 name、英文短名 nameEn、整理后的中文描述 desc、可直接复用的英文 prompt 片段、标签 tags，以及 fields 里的结构化字段。',
@@ -233,7 +234,7 @@ export function buildAssetImagePrompt(type, asset) {
 
   return [
     '生成一张 3:4 竖版、暖白背景的姿势素材库展示图。',
-    '综合附件中同一角色的多张参考图，用一具中性、哑光灰、无五官的关节人偶复刻其中的姿势，全身入画。',
+    '以附件第一张（主参考）的姿势、机位和构图为唯一姿势依据；其他参考图只用于确认同一个人。用一具中性、哑光灰、无五官的关节人偶复刻主参考的姿势，全身入画。',
     '清楚展示重心、四肢角度、手部位置、身体朝向和镜头视角；按资料的机位和构图。',
     '人偶没有头发、脸、服装身份或皮肤；不强调性别和解剖细节，肩、胸、腰、胯保持简洁平滑。',
     '人偶手里不要拿任何东西；不出现工牌、挂绳、工作牌、平板、书、手机、杯子、包或任何道具。',
@@ -254,6 +255,7 @@ export function buildAssetCodexInstruction(type, prompt) {
     'Do not ask questions. Do not explain.',
     'After generating the image, reply with only the absolute path of the generated image.',
     'The attached images are references for the ' + label + ', all of the same character. Use them only for the ' + label + '; do not preserve the person, face, skin, background, text, or layout. Do not copy any logo, brand mark, or watermark.',
+    label === 'pose' ? 'For pose assets, the first attached image is the pose reference; use the others only to confirm the same person.' : 'Use all attached images to confirm the same character and the requested details.',
     'Do not include badges, lanyards, work passes, tablets, books, phones, bags, cups, or any hand-held props. Do not copy objects the reference person is holding or wearing for work.',
     '',
     'Image prompt:',

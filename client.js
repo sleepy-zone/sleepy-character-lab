@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.8.0'
+    const CLIENT_VERSION = '2.8.1'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -967,6 +967,8 @@ window.__ModuleLoader__.load({
       .scl-ref-tile { position: relative; overflow: hidden; border: 1px solid var(--dsw-alias-border-l1, #e6e5e0); border-radius: var(--dsw-radius-md, 8px); background: var(--dsw-alias-bg-layer-1, #fff); }
       .scl-ref-tile .scl-image-trigger { display: block; }
       .scl-ref-tile img { display: block; width: 100%; max-height: 260px; object-fit: contain; background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
+      .scl-ref-primary { position: absolute; top: 6px; left: 6px; padding: 2px 6px; border: 0; border-radius: 999px; background: var(--dsw-alias-bg-layer-1, #fff); color: var(--dsw-alias-label-primary, #26251e); font: inherit; font-size: 9px; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); cursor: pointer; }
+      .scl-ref-primary:disabled { opacity: .55; cursor: not-allowed; }
       .scl-ref-remove { position: absolute; top: 6px; right: 6px; padding: 2px 6px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font: inherit; font-size: 9px; cursor: pointer; }
       .scl-ref-remove:disabled { opacity: .5; cursor: not-allowed; }
       .scl-ref-mini-grid { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1753,6 +1755,13 @@ window.__ModuleLoader__.load({
         notify('已移除参考图')
       }
 
+      const setPrimaryReference = (id) => {
+        if (busy || refIds[0] === id) return
+        setRefIds([id, ...refIds.filter((item) => item !== id)])
+        resetAnalysis()
+        notify('已设为姿势主参考')
+      }
+
       const acceptFile = async (input) => {
         if (!input || busy) return
         const files = fileArray(input)
@@ -1999,7 +2008,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'scl-panel-head' },
           h('div', null,
             h('h2', null, '参考图'),
-            h('p', null, '同一角色的多张图可以一起解析，角度、光线和细节越全越准。'),
+            h('p', null, '同一角色的多张图一起解析；第一张是主参考，姿势以它为准，其他图辅助确认细节。'),
           ),
           h('span', { className: 'scl-badge required' }, '必填'),
         ),
@@ -2011,6 +2020,14 @@ window.__ModuleLoader__.load({
                   alt: '素材参考图 ' + (index + 1),
                   onPreview: setPreviewImage,
                 }),
+                index === 0
+                  ? h('span', { className: 'scl-ref-primary' }, '主参考')
+                  : h('button', {
+                      type: 'button',
+                      className: 'scl-ref-primary',
+                      disabled: busy,
+                      onClick: () => setPrimaryReference(id),
+                    }, '设为主参考'),
                 h('button', {
                   type: 'button',
                   className: 'scl-ref-remove',

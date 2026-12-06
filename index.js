@@ -1143,7 +1143,8 @@ async function generateAssetEntry(type, referenceImageIds, rawAsset, sourceUrl) 
   if (!sources.length) throw httpError(400, '至少需要一张参考图')
   const asset = normalizeAssetType(type, rawAsset)
   const instruction = buildAssetCodexInstruction(type, buildAssetImagePrompt(type, asset))
-  const image = await generateImageBytes(instruction, sources)
+  const generationSources = type === 'pose' ? sources.slice(0, 1) : sources
+  const image = await generateImageBytes(instruction, generationSources)
   await ensureAssetDirs()
   const id = type + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7)
   const ext = image.mime === 'image/jpeg' ? '.jpg' : image.mime === 'image/webp' ? '.webp' : '.png'
