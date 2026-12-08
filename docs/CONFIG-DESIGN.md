@@ -50,7 +50,7 @@ P0 已补上：`apply(ctx, config)` 会读取并校验 `config`，`cordis.patch.
 | 素材类型 | hair / outfit / shoe / pose，字段定义 | `prompts.js` | L1（数据契约 + UI 元数据） |
 | 素材图规格 | 3:4、暖白背景、服装隐形人台、鞋履产品图、姿势灰模 | `prompts.js` | L1（提示词内容） |
 | 角色卡规格 | 4:3、页眉 8%、三栏 23/30/47%、固定字段 | `prompts.js` | L1（提示词内容） |
-| 品牌 | `SLEEPYZONE / CHARACTER LAB`、面板名、topbar、kicker | `prompts.js`、`client.js`、locale | L1 + locale；**卡面仍是旧名，发布前必须统一** |
+| 品牌 | `SLEEPYZONE / CHARACTER STUDIO`、面板名、topbar、kicker | `prompts.js`、`client.js`、locale | L1 + locale；**卡面已统一** |
 | UI 文案 | 约 900 处中文：tab、按钮、占位、toast、错误、确认、日期格式 | `client.js` | locale（L1），不是插件配置 |
 | UI 布局 | 1240 最大宽、约 400 左栏、460 预览/缩略图、断点 | `client.js` CSS | L1；少量暴露为 L2 |
 | 历史/缩略图 | 最近 8 张、缩略图 460px | `client.js` | 默认 L1；值 L2 |
@@ -67,7 +67,7 @@ P0 已补上：`apply(ctx, config)` 会读取并校验 `config`，`cordis.patch.
 
 1. **上传上限不一致**：客户端 20 MiB，宿主 25 MiB，文档写 20 MiB。建议统一为 **20 MiB**，或统一为 25 MiB 并同步 UI/README；只能有一个来源。
 2. **客户端超时大于宿主**：客户端 300s，宿主 240s。应由宿主超时派生客户端超时（例如 `imageTimeoutMs + 60_000`），不要两边各写一个数。
-3. **版本号三处**：`package.json`、`CLIENT_VERSION`、`/health` 都没有统一；卡面品牌还残留 `CHARACTER LAB`。
+3. **版本号三处**：`package.json`、`CLIENT_VERSION`、`/health` 都没有统一；卡面品牌已统一为 `CHARACTER STUDIO`（v2.8.3）。
 4. **日期固定 `zh-CN`**：英文 UI 下日期仍是中文格式。
 5. **路径文案硬编码**：加载空态直接写 `~/Documents/character-lab`，改数据目录后文案不跟着变。
 6. **`README.md` 权限 600**，`generated_images/` 还在工作区（已被 `.gitignore` 和 `files` 排除，但发布前应清掉）。
@@ -109,7 +109,7 @@ locale/
 
 | 内容 | 建议文件 | 说明 |
 | --- | --- | --- |
-| 品牌名、英文名、卡面页眉/页脚、面板/顶栏文案 key | `config/brand.js` + locale | 卡面提示词现在仍是 `SLEEPYZONE / CHARACTER LAB`，必须与 UI 的 `CHARACTER STUDIO` 统一 |
+| 品牌名、英文名、卡面页眉/页脚、面板/顶栏文案 key | `config/brand.js` + locale | 卡面提示词和 UI 已统一为 `CHARACTER STUDIO` |
 | 默认数据目录、模型、effort、超时、上限、历史、缩略图 | `config/defaults.js` | 同一份默认值供 Config schema 和客户端 fallback 使用 |
 | Codex 参数模板和安全参数 | `config/codex.js` | `-s read-only`、`--ephemeral`、输出路径解析留在代码 |
 | 素材类型/字段 key/顺序 | `config/assets.js` | 数据契约，UI label/hint 从 locale 取 |
@@ -312,7 +312,7 @@ GET /plugin/sleepy-character-lab/api/config
 - [ ] 新增 `GET /config`；客户端去掉重复常量。
 - [ ] `/health` 返回 `version`。
 - [ ] 版本单一来源；client 版本、prompts 缓存键、docs 版本由发布脚本同步。
-- [ ] 卡面页眉从 `CHARACTER LAB` 改成统一品牌（`CHARACTER STUDIO`）。
+- [x] 卡面页眉从 `CHARACTER LAB` 改成统一品牌（`CHARACTER STUDIO`）。
 - [ ] `README` 写清配置表、优先级、重启要求；环境变量标为开发回退。
 - [ ] 配置示例加入 `cordis.patch.yml` 或 README。
 - [ ] 清理 `generated_images/`；`README.md` 权限改 644。

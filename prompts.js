@@ -79,7 +79,7 @@ export function buildCardPrompt(profile = {}, notes = '') {
     '造型：全卡同一套无标识、哑光、不透的素色运动内衣和平角运动短裤，赤足。款色依参考图配色，缺省用石墨灰。发缝、发长、身体比例、衣物下缘及腰线高度在每幅都可对照。所有角色均为成年人，画面不出现裸露、性化或色情内容；运动内衣按中性的服装设计图处理。',
     '',
     '严格执行固定的横版4:3角色设定表。按全页高度分配：页眉8%、主体88%、页脚4%。主体三栏宽23%、30%、47%。暖白纸底、墨黑衬线字、极细暖灰分隔线，紧凑窄栏沟。中右栏模块用细圆角边框，左上角嵌浅米色英文标签。',
-    '页眉左上 SLEEPYZONE / CHARACTER LAB；中间上行大号角色名「' + name + '」，下行小号疏排 INITIAL CHARACTER CARD；右侧以细竖线隔开，两行档案文字，上行 AGE、REGION、HEIGHT，下行 OCCUPATION、INTERESTS，依次取年龄 ' + dash(values.age) + '、地域 ' + dash(values.region) + '、身高 ' + dash(values.height) + '、职业 ' + dash(values.occupation) + '、爱好 ' + dash(values.hobbies) + '；缺项用短横，过长时用简短关键词。页眉下方通栏细线。',
+    '页眉左上 SLEEPYZONE / CHARACTER STUDIO；中间上行大号角色名「' + name + '」，下行小号疏排 INITIAL CHARACTER CARD；右侧以细竖线隔开，两行档案文字，上行 AGE、REGION、HEIGHT，下行 OCCUPATION、INTERESTS，依次取年龄 ' + dash(values.age) + '、地域 ' + dash(values.region) + '、身高 ' + dash(values.height) + '、职业 ' + dash(values.occupation) + '、爱好 ' + dash(values.hobbies) + '；缺项用短横，过长时用简短关键词。页眉下方通栏细线。',
     '左栏贯穿主体全高：同一角色正面全身自然A姿，双臂稍离身，赤足双脚落地，完整发顶与足底。左缘竖直身高尺、虚线刻度和头身比；尺寸依角色设定。',
     '中栏上下两块各约一半。上块 FULL BODY VIEWS，正面、左侧面、背面三个全身，由左至右等高并列。下块 BODY PROPORTIONS，中央是同套运动装的正面及侧面浅色人体比例线稿，两侧用细引线标身高、肩、胸、腰、胯和腿长。有数字的身体数据须标明“原创设定值”，无资料的部位只标名称。',
     '右栏从上到下严格三块，高度约31%、47%、22%。HEAD VIEWS 一行三幅等大头肩照：正面、四分之三侧面、严格侧面，后两幅均面朝画面左。DETAILS 共三行，首行三幅：眼部、颈肩锁骨、运动内衣正面；次行三幅：上衣侧缝、腰线与裤腰、短裤后侧剪裁；末行四幅：手、双脚、脚后跟、肤纹。窄白缝分隔，细节为中性设定资料。',
