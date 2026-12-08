@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.8.1'
+    const CLIENT_VERSION = '2.8.2'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -1095,9 +1095,27 @@ window.__ModuleLoader__.load({
       .scl-asset-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
       .scl-asset-pick-head strong { font-size: 10.5px; }
       .scl-asset-pick-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
-      .scl-asset-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; padding: 2px 0 4px; }
+      .scl-asset-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+        grid-auto-rows: 100px;
+        gap: 6px;
+        box-sizing: border-box;
+        max-height: 212px;
+        padding: 2px 2px 4px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+      }
+      .scl-asset-strip::-webkit-scrollbar { width: 6px; }
+      .scl-asset-strip::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--dsw-alias-border-l2, #d8d5cb); }
       .scl-pick-item {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
         width: 100%;
+        height: 100px;
         min-width: 0;
         padding: 0;
         border: 1px solid var(--dsw-alias-border-l1, #e6e5e0);
@@ -1109,8 +1127,8 @@ window.__ModuleLoader__.load({
         text-align: left;
         cursor: pointer;
       }
-      .scl-pick-item img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
-      .scl-pick-item span { display: block; padding: 4px 5px; overflow: hidden; font-size: 8.5px; color: var(--dsw-alias-label-tertiary, #807d72); text-overflow: ellipsis; white-space: nowrap; }
+      .scl-pick-item img { display: block; flex: none; width: 100%; height: 78px; object-fit: cover; background: var(--dsw-alias-bg-layer-2, #f4f2e7); }
+      .scl-pick-item span { display: block; flex: none; box-sizing: border-box; height: 20px; padding: 2px 5px; overflow: hidden; font-size: 8.5px; line-height: 16px; color: var(--dsw-alias-label-tertiary, #807d72); text-overflow: ellipsis; white-space: nowrap; }
       .scl-pick-item.active { border-color: var(--dsw-alias-brand-primary, #f54e00); }
       .scl-pick-item.active span { color: var(--dsw-alias-label-primary, #26251e); }
       .scl-render-notes {
@@ -2804,7 +2822,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'scl-panel-head' },
                 h('div', null,
                   h('h2', null, '素材'),
-                  h('p', null, '发型 / 服装 / 鞋履 / 姿势各选一个；服装自带鞋履，默认不选鞋；选鞋会替换套装的鞋。'),
+                  h('p', null, '发型 / 服装 / 鞋履 / 姿势各选一个；每类最多显示两行，更多可滚动；服装自带鞋履，默认不选鞋。'),
                 ),
                 h('span', { className: 'scl-badge' }, selectedCount ? '已选 ' + selectedCount : '可选'),
               ),
