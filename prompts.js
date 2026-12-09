@@ -293,12 +293,17 @@ export function buildReferenceCodexInstruction(prompt) {
   ].join('\n')
 }
 
-export function buildProfileCompletePrompt(profile = {}, referencePrompt = '') {
+export function buildProfileCompletePrompt(profile = {}, referencePrompt = '', options = {}) {
   const lines = PROFILE_FIELDS.map((field) => {
     const value = text(profile?.[field.key])
     return field.label + '：' + (value || '（未填写）')
   })
   const brief = text(referencePrompt)
+  const seed = text(options?.seed)
+  const existingNames = Array.isArray(options?.existingNames)
+    ? options.existingNames.map((name) => text(name)).filter(Boolean)
+    : []
+  const retryNote = text(options?.retryNote)
   return [
     '你是角色设定助手。根据下面已经填写的信息，补全其余字段，输出 JSON。',
     brief
@@ -308,11 +313,15 @@ export function buildProfileCompletePrompt(profile = {}, referencePrompt = '') {
     '规则：',
     '- 不要修改已有非空字段；只补空字段。',
     '- name 必须与 region 的文化背景匹配：region 是日本 → 日式姓名（汉字或假名）；成都/中国 → 中文姓名；巴黎/法国 → 法文名；纽约/美国 → 英文名；地域不明确时，用与已有线索一致的姓名。',
+    '- 命名要有变化：不要反复使用同一地区最常见的姓名或同一套姓氏+名字组合；每次生成都应换一个不同的名字。',
     '- age 必须是成年人（18–60 岁），写成数字或“24 岁”。',
     '- gender 与姓名、已有描述一致；没有线索时用“女”。',
     '- height 与性别、年龄、地区协调，写成“168 cm”这样的形式。',
     '- occupation、hobbies、personality 具体、简洁，与整体设定一致；personality 控制在 60 字以内。',
     '- 所有字段都要有值；输出 JSON，不要解释，不要 markdown 代码块。',
+    seed ? '本次命名种子：' + seed + '（只用于打散命名，不要输出种子）' : '',
+    existingNames.length ? '已有角色姓名（name 不能与这些重复）：' + existingNames.slice(0, 30).join('、') : '',
+    retryNote ? '上一轮结果：' + retryNote : '',
     '',
     '已有信息：',
     ...lines,

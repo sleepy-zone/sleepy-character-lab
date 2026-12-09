@@ -718,12 +718,32 @@ async function completeProfile(rawProfile, options = {}) {
     const reference = await existingImageFile(id)
     if (reference) referenceFiles.push(reference)
   }
-  const suggestion = await runJsonCompletion(
-    buildProfileCompletePrompt(current, referencePrompt),
+  const existingNames = Array.isArray(options.existingNames)
+    ? options.existingNames.map((name) => text(name)).filter(Boolean)
+    : []
+  const forbidden = new Set(existingNames)
+  const seed = randomUUID().slice(0, 8)
+  let suggestion = await runJsonCompletion(
+    buildProfileCompletePrompt(current, referencePrompt, { seed, existingNames: [...forbidden] }),
     'profile.schema.json',
     getSettings().profileTimeoutMs,
     referenceFiles,
   )
+  const firstName = text(suggestion?.name).trim()
+  if (firstName && forbidden.has(firstName)) {
+    const retrySeed = randomUUID().slice(0, 8)
+    const retryNames = [...forbidden, firstName]
+    suggestion = await runJsonCompletion(
+      buildProfileCompletePrompt(current, referencePrompt, {
+        seed: retrySeed,
+        existingNames: retryNames,
+        retryNote: '“' + firstName + '”已经用过，本轮必须换一个不同的名字。',
+      }),
+      'profile.schema.json',
+      getSettings().profileTimeoutMs,
+      referenceFiles,
+    )
+  }
   const merged = { ...current }
   const filled = []
   for (const key of Object.keys(merged)) {
@@ -1480,9 +1500,14 @@ export function apply(ctx, config) {
             const body = await readJson(req, 32 * 1024)
             completingProfile = true
             try {
+              const library = await readLibrary().catch(() => null)
+              const existingNames = (library?.characters || [])
+                .map((character) => character.profile?.name)
+                .filter(Boolean)
               const result = await completeProfile(body.profile || {}, {
                 referencePrompt: body.referencePrompt,
                 referenceImageIds: readReferenceImageIds(body),
+                existingNames,
               })
               return sendJson(res, 200, result)
             } catch (error) {
