@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.9.0'
+    const CLIENT_VERSION = '2.9.1'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -289,10 +289,18 @@ window.__ModuleLoader__.load({
         border-radius: var(--dsw-radius-sm, 6px);
         font-size: 11px;
       }
-      .scl-card-templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+      .scl-card-templates-wrap { position: relative; margin: 10px 0; }
+      .scl-card-templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
       .scl-card-template { padding: 8px; border: 1px solid var(--dsw-alias-border-l1, #e6e5e0); border-radius: var(--dsw-radius-sm, 6px); background: var(--dsw-alias-bg-layer-2, #f4f2e7); color: inherit; font: inherit; text-align: left; cursor: pointer; }
       .scl-card-template strong { display: block; font-size: 10.5px; font-weight: 600; }
-      .scl-card-template span { display: block; margin-top: 3px; font-size: 8.5px; line-height: 1.4; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-card-template-hint { display: block; margin-top: 3px; font-size: 8.5px; line-height: 1.4; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-card-template-visual { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; margin-bottom: 6px; overflow: hidden; border-radius: 4px; background: var(--dsw-alias-bg-layer-1, #fff); }
+      .scl-card-template-visual svg { display: block; width: 100%; height: auto; }
+      .scl-template-popover { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: 10px; pointer-events: none; border: 1px solid var(--dsw-alias-border-l1, #e6e5e0); border-radius: var(--dsw-radius-md, 8px); background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: 0 10px 30px rgba(0, 0, 0, .12); }
+      .scl-template-popover svg { width: 220px; max-width: 55%; height: auto; border-radius: 4px; }
+      .scl-template-popover-info { min-width: 0; }
+      .scl-template-popover-info strong { display: block; font-size: 11px; }
+      .scl-template-popover-info span { display: block; margin-top: 4px; font-size: 9.5px; line-height: 1.4; color: var(--dsw-alias-label-tertiary, #807d72); }
       .scl-card-template.active { border-color: var(--dsw-alias-brand-primary, #f54e00); box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary, #f54e00); }
       .scl-card-template:disabled { opacity: .55; cursor: not-allowed; }
       .scl-preview {
@@ -2980,6 +2988,104 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function TemplateDiagram({ template }) {
+      const common = {
+        className: 'scl-template-art',
+        viewBox: '0 0 180 120',
+        preserveAspectRatio: 'xMidYMid meet',
+        'aria-hidden': 'true',
+      }
+      if (template === 'studio') {
+        return h('svg', common,
+          h('rect', { x: 0, y: 0, width: 180, height: 120, fill: '#e4e4e4' }),
+          h('rect', { x: 2, y: 0, width: 42, height: 120, fill: '#f2f2f2' }),
+          h('rect', { x: 47, y: 0, width: 42, height: 120, fill: '#f2f2f2' }),
+          h('rect', { x: 92, y: 0, width: 42, height: 120, fill: '#f2f2f2' }),
+          h('rect', { x: 137, y: 0, width: 43, height: 120, fill: '#f7f7f7' }),
+          h('circle', { cx: 23, cy: 28, r: 6, fill: '#aaa69d' }),
+          h('rect', { x: 15, y: 35, width: 16, height: 39, rx: 6, fill: '#c0bdb5' }),
+          h('rect', { x: 18, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 24, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('circle', { cx: 68, cy: 28, r: 6, fill: '#aaa69d' }),
+          h('rect', { x: 63, y: 35, width: 11, height: 39, rx: 5, fill: '#c0bdb5' }),
+          h('rect', { x: 64, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 70, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('circle', { cx: 113, cy: 28, r: 6, fill: '#aaa69d' }),
+          h('rect', { x: 105, y: 35, width: 16, height: 39, rx: 6, fill: '#c0bdb5' }),
+          h('rect', { x: 108, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 114, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('circle', { cx: 158, cy: 46, r: 17, fill: '#b8b4ab' }),
+          h('path', { d: 'M137 120c2-30 9-44 21-44s19 14 21 44Z', fill: '#c8c4bb' }),
+          h('rect', { x: 44, y: 0, width: 1, height: 120, fill: '#d4d4d4' }),
+          h('rect', { x: 89, y: 0, width: 1, height: 120, fill: '#d4d4d4' }),
+          h('rect', { x: 134, y: 0, width: 1, height: 120, fill: '#d4d4d4' }),
+        )
+      }
+      if (template === 'lineup') {
+        return h('svg', { ...common, viewBox: '0 0 210 120' },
+          h('rect', { x: 0, y: 0, width: 210, height: 120, fill: '#ffffff' }),
+          h('rect', { x: 1, y: 0, width: 31, height: 120, fill: '#fbfbfb' }),
+          h('rect', { x: 36, y: 0, width: 31, height: 120, fill: '#fbfbfb' }),
+          h('rect', { x: 71, y: 0, width: 31, height: 120, fill: '#fbfbfb' }),
+          h('rect', { x: 106, y: 0, width: 31, height: 120, fill: '#fdfdfd' }),
+          h('rect', { x: 141, y: 0, width: 31, height: 120, fill: '#fdfdfd' }),
+          h('rect', { x: 176, y: 0, width: 33, height: 120, fill: '#fdfdfd' }),
+          h('circle', { cx: 16, cy: 28, r: 5, fill: '#b7b3aa' }),
+          h('rect', { x: 10, y: 34, width: 12, height: 40, rx: 5, fill: '#cfcbc2' }),
+          h('rect', { x: 12, y: 74, width: 3, height: 28, fill: '#b7b3aa' }),
+          h('rect', { x: 17, y: 74, width: 3, height: 28, fill: '#b7b3aa' }),
+          h('circle', { cx: 51, cy: 28, r: 5, fill: '#b7b3aa' }),
+          h('rect', { x: 47, y: 34, width: 8, height: 40, rx: 4, fill: '#cfcbc2' }),
+          h('rect', { x: 47, y: 74, width: 3, height: 28, fill: '#b7b3aa' }),
+          h('rect', { x: 52, y: 74, width: 3, height: 28, fill: '#b7b3aa' }),
+          h('circle', { cx: 86, cy: 28, r: 5, fill: '#b7b3aa' }),
+          h('rect', { x: 80, y: 34, width: 12, height: 40, rx: 5, fill: '#cfcbc2' }),
+          h('rect', { x: 82, y: 74, width: 3, height: 28, fill: '#b7b3aa' }),
+          h('rect', { x: 87, y: 74, width: 3, height: 28, fill: '#b7b3aa' }),
+          h('circle', { cx: 121, cy: 43, r: 10, fill: '#c3bfb6' }),
+          h('path', { d: 'M107 120c1-23 6-34 14-34s13 11 14 34Z', fill: '#d8d4cb' }),
+          h('path', { d: 'M120 34c-8 4-10 14-7 23l7-5 7 5c3-9 1-19-7-23Z', fill: '#a9a59d' }),
+          h('circle', { cx: 156, cy: 43, r: 10, fill: '#c3bfb6' }),
+          h('path', { d: 'M142 120c1-23 6-34 14-34s13 11 14 34Z', fill: '#d8d4cb' }),
+          h('path', { d: 'M155 34c-7 4-9 14-6 23l7-5 7 5c3-9 1-19-8-23Z', fill: '#a9a59d' }),
+          h('circle', { cx: 191, cy: 43, r: 10, fill: '#c3bfb6' }),
+          h('path', { d: 'M177 120c1-23 6-34 14-34s13 11 14 34Z', fill: '#d8d4cb' }),
+          h('path', { d: 'M190 34c-7 4-9 14-6 23l7-5 7 5c3-9 1-19-8-23Z', fill: '#a9a59d' }),
+          h('rect', { x: 34, y: 0, width: 1, height: 120, fill: '#ececec' }),
+          h('rect', { x: 69, y: 0, width: 1, height: 120, fill: '#ececec' }),
+          h('rect', { x: 104, y: 0, width: 1, height: 120, fill: '#ececec' }),
+          h('rect', { x: 139, y: 0, width: 1, height: 120, fill: '#ececec' }),
+          h('rect', { x: 174, y: 0, width: 1, height: 120, fill: '#ececec' }),
+        )
+      }
+      return h('svg', { ...common, viewBox: '0 0 160 120' },
+        h('rect', { x: 0, y: 0, width: 160, height: 120, rx: 4, fill: '#fbfaf5', stroke: '#dcd8cd' }),
+        h('rect', { x: 7, y: 7, width: 146, height: 15, fill: '#efede4' }),
+        h('rect', { x: 9, y: 10, width: 25, height: 4, fill: '#c8c2b3' }),
+        h('rect', { x: 38, y: 10, width: 54, height: 4, fill: '#c8c2b3' }),
+        h('rect', { x: 134, y: 10, width: 16, height: 4, fill: '#c8c2b3' }),
+        h('rect', { x: 7, y: 27, width: 34, height: 76, fill: '#f6f4ea' }),
+        h('rect', { x: 45, y: 27, width: 58, height: 76, fill: '#f1efe5' }),
+        h('rect', { x: 107, y: 27, width: 46, height: 20, fill: '#f6f4ea' }),
+        h('rect', { x: 107, y: 51, width: 46, height: 20, fill: '#f6f4ea' }),
+        h('rect', { x: 107, y: 75, width: 46, height: 28, fill: '#f6f4ea' }),
+        h('circle', { cx: 74, cy: 42, r: 6, fill: '#c7a58c' }),
+        h('rect', { x: 67, y: 49, width: 14, height: 26, rx: 5, fill: '#e7d7c8' }),
+        h('rect', { x: 69, y: 75, width: 4, height: 19, fill: '#c7a58c' }),
+        h('rect', { x: 75, y: 75, width: 4, height: 19, fill: '#c7a58c' }),
+        h('rect', { x: 57, y: 43, width: 7, height: 18, rx: 3, fill: '#e7d7c8' }),
+        h('rect', { x: 84, y: 43, width: 7, height: 18, rx: 3, fill: '#e7d7c8' }),
+        h('rect', { x: 11, y: 33, width: 22, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 11, y: 40, width: 16, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 11, y: 53, width: 24, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 11, y: 60, width: 19, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 110, y: 33, width: 30, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 110, y: 57, width: 24, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 110, y: 81, width: 32, height: 3, fill: '#d3cec1' }),
+        h('rect', { x: 7, y: 108, width: 146, height: 3, fill: '#d3cec1' }),
+      )
+    }
+
     function LabPage() {
       const [store, setStore] = useState(null)
       const [settings, setSettings] = useState(DEFAULT_SETTINGS)
@@ -2989,6 +3095,7 @@ window.__ModuleLoader__.load({
       const [selectedId, setSelectedId] = useState(null)
       const [step, setStep] = useState(1)
       const [cardTemplate, setCardTemplate] = useState('classic')
+      const [cardTemplateHover, setCardTemplateHover] = useState(null)
       const [charQuery, setCharQuery] = useState('')
       const [tab, setTab] = useState('card')
       const [assetCount, setAssetCount] = useState(0)
@@ -3112,6 +3219,7 @@ window.__ModuleLoader__.load({
             ? '本地上传'
             : '未设置'
       const referenceCountLabel = referenceIds.length > 1 ? referenceIds.length + ' 张参考图' : referenceSourceLabel
+      const hoveredTemplate = (prompts?.CARD_TEMPLATES || []).find((item) => item.key === cardTemplateHover) || null
 
       const updateCharacter = (id, patch) => {
         setStore((prev) => ({
@@ -3772,18 +3880,34 @@ window.__ModuleLoader__.load({
                 }),
               ),
             ),
-            h('div', { className: 'scl-card-templates' },
-              ...prompts.CARD_TEMPLATES.map((item) => h('button', {
-                key: item.key,
-                type: 'button',
-                className: 'scl-card-template' + (cardTemplate === item.key ? ' active' : ''),
-                disabled: busy,
-                onClick: () => setCardTemplate(item.key),
-              },
-                h('strong', null, item.label),
-                h('span', null, item.hint),
-              )),
+            h('div', { className: 'scl-card-templates-wrap', onMouseLeave: () => setCardTemplateHover(null) },
+              h('div', { className: 'scl-card-templates' },
+                ...prompts.CARD_TEMPLATES.map((item) => h('button', {
+                  key: item.key,
+                  type: 'button',
+                  className: 'scl-card-template' + (cardTemplate === item.key ? ' active' : ''),
+                  disabled: busy,
+                  onMouseEnter: () => setCardTemplateHover(item.key),
+                  onFocus: () => setCardTemplateHover(item.key),
+                  onBlur: () => setCardTemplateHover(null),
+                  onClick: () => setCardTemplate(item.key),
+                },
+                  h('div', { className: 'scl-card-template-visual' }, h(TemplateDiagram, { template: item.key })),
+                  h('strong', null, item.label),
+                  h('span', { className: 'scl-card-template-hint' }, item.hint),
+                )),
+              ),
+              hoveredTemplate
+                ? h('div', { className: 'scl-template-popover' },
+                    h(TemplateDiagram, { template: hoveredTemplate.key }),
+                    h('div', { className: 'scl-template-popover-info' },
+                      h('strong', null, hoveredTemplate.label),
+                      h('span', null, hoveredTemplate.hint),
+                    ),
+                  )
+                : null,
             ),
+            h('p', { className: 'scl-hint' }, '悬停模板查看版式示意；生成前可以随时切换。'),
             h('div', { className: 'scl-preview' },
               generating
                 ? h('div', { className: 'scl-preview-empty' },
