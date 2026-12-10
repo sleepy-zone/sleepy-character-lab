@@ -1,6 +1,6 @@
 {
   "name": "@local/sleepy-character-lab",
-  "version": "2.9.1",
+  "version": "2.9.2",
   "private": true,
   "type": "module",
   "description": "SleepyZone Character Studio — character cards, reusable hair/outfit/shoe/pose asset libraries, and character renders for DeepSeek Harness.",

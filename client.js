@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.9.1'
+    const CLIENT_VERSION = '2.9.2'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -3907,7 +3907,7 @@ window.__ModuleLoader__.load({
                   )
                 : null,
             ),
-            h('p', { className: 'scl-hint' }, '悬停模板查看版式示意；生成前可以随时切换。'),
+            h('p', { className: 'scl-hint' }, '悬停模板查看版式示意；三套模板统一使用经典卡面服装，生成前可以随时切换。'),
             h('div', { className: 'scl-preview' },
               generating
                 ? h('div', { className: 'scl-preview-empty' },
