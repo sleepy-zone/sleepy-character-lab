@@ -42,7 +42,11 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 - 姓名每次会带随机种子生成，并避开已有角色姓名；重名会自动重试一次
 - 年龄保持成年；身高和职业、爱好、性格与整体设定协调
 - 补充要求（选填）
-- 点「生成角色卡」→ 横版 4:3 初始角色卡
+- 选卡面模板：
+  - 经典设定表：4:3，档案栏 + 三视图 + 细节
+  - 灰棚四格：3:2，三视图 + 大特写，浅灰棚拍，无文字
+  - 白底六格：16:9，三视图 + 三个头部角度，白底，无文字
+- 点「生成角色卡」→ 按所选模板生成
 
 已有角色直接打开到第二步。没有参考图也能查看已有卡、修改资料和补全信息；设置参考图后才能重新生成。重新生成会替换旧卡。
 
@@ -155,7 +159,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 }
 ```
 
-- 一个角色一张当前角色卡；重新生成替换旧卡
+- 一个角色一张当前角色卡；重新生成替换旧卡；卡记录会保存所用模板
 - 角色参考图可多张（最多 6 张），会一起用于补全、生成卡和素材解析
 - `referenceSource`：`upload` / `generated` / `path`
 - `renders`：最近生成的角色图记录，字段包括 `imageId`、`prompt`、`characterId`、`characterName`、`sourceType`、`assetIds`、`assetLabels`、`notes`、`createdAt`

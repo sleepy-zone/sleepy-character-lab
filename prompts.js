@@ -55,7 +55,16 @@ function castingParagraph(gender) {
   return '选角：以参考图为唯一外貌依据，保持其脸型、五官比例、肤色、发型、体型和年龄感，不改变人物的性别特征；未指定的细节按参考图自然补足，不套用固定的性别审美模板。'
 }
 
-export function buildCardPrompt(profile = {}, notes = '') {
+export const CARD_TEMPLATES = [
+  { key: 'classic', label: '经典设定表', hint: '4:3 · 档案栏 + 三视图 + 细节' },
+  { key: 'studio', label: '灰棚四格', hint: '3:2 · 三视图 + 大特写' },
+  { key: 'lineup', label: '白底六格', hint: '16:9 · 三视图 + 三个头部角度' },
+]
+
+export function buildCardPrompt(profile = {}, notes = '', template = 'classic') {
+  const selected = CARD_TEMPLATES.some((item) => item.key === template) ? template : 'classic'
+  if (selected === 'studio') return buildStudioCardPrompt(profile, notes)
+  if (selected === 'lineup') return buildLineupCardPrompt(profile, notes)
   const values = { ...blankProfile() }
   for (const field of PROFILE_FIELDS) {
     values[field.key] = text(profile?.[field.key])
@@ -92,6 +101,65 @@ export function buildCardPrompt(profile = {}, notes = '') {
     lines.push('', '【补充生图要求】', '在固定版式内执行以下要求，要求本身不印在卡面。', text(notes))
   }
 
+  return lines.join('\n')
+}
+
+function buildCardProfileContext(profile) {
+  const values = { ...blankProfile() }
+  for (const field of PROFILE_FIELDS) values[field.key] = text(profile?.[field.key])
+  const infoLines = PROFILE_FIELDS
+    .filter((field) => values[field.key])
+    .map((field) => field.label + '：' + values[field.key])
+  return { values, infoLines }
+}
+
+function buildStudioCardPrompt(profile, notes) {
+  const { values, infoLines } = buildCardProfileContext(profile)
+  const lines = [
+    '创作一张横版 3:2 的成年角色参考图，不是游戏卡面；画面不出现任何文字、标题、页眉、页脚、身高尺或边框。',
+    '浅灰无缝摄影棚背景，柔和均匀的棚拍光；四个竖幅画面并排，前三个等宽，右侧一个加宽，幅与幅之间留极细的浅灰缝，不要黑色分割线。',
+    '参考图规则：附件是同一角色的多张参考图，可能包含不同角度、光线、半身或全身。综合所有图确认同一张脸、同一骨相、同一肤色、同一发型与发色、同一身高和体型；如果图之间有差异，以最清晰、最一致的特征为准，不要当成多个人，也不要平均成陌生人。所有视图都必须是同一个人，不换脸、不换族裔、不出现第二个人。参考图的背景、姿势、服装、文字和排版不复制。',
+    infoLines.length
+      ? '角色资料（只作为设定依据，不印在画面）：\n' + infoLines.join('\n')
+      : '角色资料：未提供，按参考图补足。',
+    castingParagraph(values.gender),
+    '造型（固定模板）：象牙白缎面短睡袍，腰间系细黑带，内搭黑色蕾丝连体衣；赤足；首饰只保留参考图已有的耳饰和项链，不新增品牌。按服装参考图处理，保持成年、非裸露、非性化。',
+    '妆发：依参考图，保持发际线、发量、发色和发型；干净自然妆，眉眼清晰，皮肤保留真实纹理；不要新增参考图没有的浓妆或饰品。',
+    '四个竖幅从左到右：',
+    '1) 正面全身：完整发顶到足底，双脚落地，双臂自然下垂或微离身，站姿平静；人物居中。',
+    '2) 侧面全身：身体侧向画面左，脸可微转向镜头或保持侧看；完整全身，与正面同一人。',
+    '3) 背面全身：完整后脑、背部、腿和足底；不要转身看镜头。',
+    '4) 大特写：占右侧加宽竖幅，头部到胸口，正面看镜头，完整发际线、五官、颈肩和锁骨；柔和眼神光，同一张脸。',
+    '各幅人物比例一致，四格高度对齐；背景连续浅灰；不要文字、水印、logo、品牌标志、签名、边框、标题或装饰。',
+    '不要出现第二个人、重复人物、错误手指或多余肢体。',
+  ]
+  if (text(notes)) lines.push('', '【补充生图要求】', '在固定模板内执行以下要求，要求本身不印在画面。', text(notes))
+  return lines.join('\n')
+}
+
+function buildLineupCardPrompt(profile, notes) {
+  const { values, infoLines } = buildCardProfileContext(profile)
+  const lines = [
+    '创作一张横版 16:9 的成年角色参考图，不是游戏卡面；画面不出现任何文字、标题、页眉、页脚、身高尺或边框。',
+    '纯白无缝摄影棚背景，明亮均匀的棚拍光；六个竖幅画面等距排列，左侧三格全身，右侧三格头部和肩部；幅与幅之间留细窄白缝，不要黑色边框。',
+    '参考图规则：附件是同一角色的多张参考图，可能包含不同角度、光线、半身或全身。综合所有图确认同一张脸、同一骨相、同一肤色、同一发型与发色、同一身高和体型；如果图之间有差异，以最清晰、最一致的特征为准，不要当成多个人，也不要平均成陌生人。所有视图都必须是同一个人，不换脸、不换族裔、不出现第二个人。参考图的背景、姿势、服装、文字和排版不复制。',
+    infoLines.length
+      ? '角色资料（只作为设定依据，不印在画面）：\n' + infoLines.join('\n')
+      : '角色资料：未提供，按参考图补足。',
+    castingParagraph(values.gender),
+    '造型（固定模板）：白色细肩带贴身背心、白色平角短裤，赤足；不要内衣、泳装或裸露；首饰从简，不新增品牌。',
+    '妆发：依参考图，保持发际线、发量、发色和发型；干净自然妆，眉眼清晰，皮肤保留真实纹理；不要新增参考图没有的浓妆或饰品。',
+    '六个竖幅从左到右：',
+    '1) 正面全身：完整发顶到足底，双脚落地，双臂自然下垂或微离身。',
+    '2) 侧面全身：身体朝画面左，完整全身，与正面同一人。',
+    '3) 背面全身：完整后脑、背部、腿和足底；不要转身看镜头。',
+    '4) 正面头部和肩部特写：完整发际线、五官、颈肩和锁骨，正面看镜头。',
+    '5) 四分之三侧面头部和肩部特写：同一张脸，清楚展示鼻梁、颧骨和下颌线。',
+    '6) 背面头部、后脑和肩部：完整后脑、发缝和发尾，不要转身看镜头。',
+    '左三格等宽等高；右三格略宽、等高；所有画面同一个人、同一服装、同一发型、同一肤色；不要文字、水印、logo、品牌标志、签名、边框、标题或装饰。',
+    '不要出现第二个人、重复人物、错误手指或多余肢体。',
+  ]
+  if (text(notes)) lines.push('', '【补充生图要求】', '在固定模板内执行以下要求，要求本身不印在画面。', text(notes))
   return lines.join('\n')
 }
 

@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import {
   ASSET_FIELD_DEFS,
   ASSET_TYPES,
+  CARD_TEMPLATES,
   blankProfile,
   buildAssetAnalysisPrompt,
   buildAssetCodexInstruction,
@@ -179,6 +180,7 @@ function normalizeCharacterCard(raw) {
   return {
     imageId: raw.imageId,
     prompt: text(raw.prompt, 8000),
+    template: CARD_TEMPLATES.some((item) => item.key === raw.template) ? raw.template : 'classic',
     width: Number.isFinite(raw.width) ? raw.width : 0,
     height: Number.isFinite(raw.height) ? raw.height : 0,
     createdAt: text(raw.createdAt, 40) || new Date().toISOString(),

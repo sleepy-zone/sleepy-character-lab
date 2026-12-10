@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.8.4'
+    const CLIENT_VERSION = '2.9.0'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -289,6 +289,12 @@ window.__ModuleLoader__.load({
         border-radius: var(--dsw-radius-sm, 6px);
         font-size: 11px;
       }
+      .scl-card-templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+      .scl-card-template { padding: 8px; border: 1px solid var(--dsw-alias-border-l1, #e6e5e0); border-radius: var(--dsw-radius-sm, 6px); background: var(--dsw-alias-bg-layer-2, #f4f2e7); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .scl-card-template strong { display: block; font-size: 10.5px; font-weight: 600; }
+      .scl-card-template span { display: block; margin-top: 3px; font-size: 8.5px; line-height: 1.4; color: var(--dsw-alias-label-tertiary, #807d72); }
+      .scl-card-template.active { border-color: var(--dsw-alias-brand-primary, #f54e00); box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary, #f54e00); }
+      .scl-card-template:disabled { opacity: .55; cursor: not-allowed; }
       .scl-preview {
         display: flex;
         align-items: center;
@@ -1298,6 +1304,7 @@ window.__ModuleLoader__.load({
       return {
         imageId: raw.imageId,
         prompt: typeof raw.prompt === 'string' ? raw.prompt : '',
+        template: (prompts?.CARD_TEMPLATES || []).some((item) => item.key === raw.template) ? raw.template : 'classic',
         width: Number.isFinite(raw.width) ? raw.width : 0,
         height: Number.isFinite(raw.height) ? raw.height : 0,
         createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : now(),
@@ -2981,6 +2988,7 @@ window.__ModuleLoader__.load({
       const [view, setView] = useState('list')
       const [selectedId, setSelectedId] = useState(null)
       const [step, setStep] = useState(1)
+      const [cardTemplate, setCardTemplate] = useState('classic')
       const [charQuery, setCharQuery] = useState('')
       const [tab, setTab] = useState('card')
       const [assetCount, setAssetCount] = useState(0)
@@ -3133,6 +3141,7 @@ window.__ModuleLoader__.load({
         setSelectedId(character.id)
         setView('editor')
         setStep(1)
+        setCardTemplate('classic')
         setRefMode('upload')
         setRefPrompt('')
         setPathInput('')
@@ -3143,6 +3152,7 @@ window.__ModuleLoader__.load({
         setSelectedId(character.id)
         setView('editor')
         setStep(character.referenceImageIds?.length || character.referenceImageId || character.card ? 2 : 1)
+        setCardTemplate(character.card?.template || 'classic')
         setRefMode(character.referenceSource === 'generated' ? 'generate' : character.referenceSource === 'path' ? 'path' : 'upload')
         setRefPrompt(character.referencePrompt || '')
         setPathInput('')
@@ -3389,7 +3399,7 @@ window.__ModuleLoader__.load({
           notify('仅支持生成成年角色')
           return
         }
-        const prompt = prompts.buildCardPrompt(selected.profile, selected.notes)
+        const prompt = prompts.buildCardPrompt(selected.profile, selected.notes, cardTemplate)
         setGenerating(true)
         notify('Codex 正在生成角色卡…', 8000)
         try {
@@ -3424,7 +3434,7 @@ window.__ModuleLoader__.load({
           await putLibraryImage(imageId, blob)
           const oldCard = selected.card
           updateSelected({
-            card: { imageId, prompt, width, height, createdAt: now() },
+            card: { imageId, prompt, template: cardTemplate, width, height, createdAt: now() },
           })
           if (oldCard && oldCard.imageId !== imageId) {
             const usedElsewhere = store.characters.some((other) => (
@@ -3761,6 +3771,18 @@ window.__ModuleLoader__.load({
                   onClick: downloadCard,
                 }),
               ),
+            ),
+            h('div', { className: 'scl-card-templates' },
+              ...prompts.CARD_TEMPLATES.map((item) => h('button', {
+                key: item.key,
+                type: 'button',
+                className: 'scl-card-template' + (cardTemplate === item.key ? ' active' : ''),
+                disabled: busy,
+                onClick: () => setCardTemplate(item.key),
+              },
+                h('strong', null, item.label),
+                h('span', null, item.hint),
+              )),
             ),
             h('div', { className: 'scl-preview' },
               generating
