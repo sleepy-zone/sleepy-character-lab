@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.9.2'
+    const CLIENT_VERSION = '2.9.3'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -2998,24 +2998,24 @@ window.__ModuleLoader__.load({
       if (template === 'studio') {
         return h('svg', common,
           h('rect', { x: 0, y: 0, width: 180, height: 120, fill: '#e4e4e4' }),
-          h('rect', { x: 2, y: 0, width: 42, height: 120, fill: '#f2f2f2' }),
+          h('rect', { x: 2, y: 0, width: 42, height: 120, fill: '#f7f7f7' }),
           h('rect', { x: 47, y: 0, width: 42, height: 120, fill: '#f2f2f2' }),
           h('rect', { x: 92, y: 0, width: 42, height: 120, fill: '#f2f2f2' }),
-          h('rect', { x: 137, y: 0, width: 43, height: 120, fill: '#f7f7f7' }),
-          h('circle', { cx: 23, cy: 28, r: 6, fill: '#aaa69d' }),
-          h('rect', { x: 15, y: 35, width: 16, height: 39, rx: 6, fill: '#c0bdb5' }),
-          h('rect', { x: 18, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
-          h('rect', { x: 24, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 137, y: 0, width: 43, height: 120, fill: '#f2f2f2' }),
+          h('circle', { cx: 23, cy: 46, r: 17, fill: '#b8b4ab' }),
+          h('path', { d: 'M2 120c2-30 9-44 21-44s19 14 21 44Z', fill: '#c8c4bb' }),
           h('circle', { cx: 68, cy: 28, r: 6, fill: '#aaa69d' }),
-          h('rect', { x: 63, y: 35, width: 11, height: 39, rx: 5, fill: '#c0bdb5' }),
-          h('rect', { x: 64, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
-          h('rect', { x: 70, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 60, y: 35, width: 16, height: 39, rx: 6, fill: '#c0bdb5' }),
+          h('rect', { x: 63, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 69, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
           h('circle', { cx: 113, cy: 28, r: 6, fill: '#aaa69d' }),
-          h('rect', { x: 105, y: 35, width: 16, height: 39, rx: 6, fill: '#c0bdb5' }),
-          h('rect', { x: 108, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
-          h('rect', { x: 114, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
-          h('circle', { cx: 158, cy: 46, r: 17, fill: '#b8b4ab' }),
-          h('path', { d: 'M137 120c2-30 9-44 21-44s19 14 21 44Z', fill: '#c8c4bb' }),
+          h('rect', { x: 108, y: 35, width: 11, height: 39, rx: 5, fill: '#c0bdb5' }),
+          h('rect', { x: 109, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 115, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('circle', { cx: 158, cy: 28, r: 6, fill: '#aaa69d' }),
+          h('rect', { x: 150, y: 35, width: 16, height: 39, rx: 6, fill: '#c0bdb5' }),
+          h('rect', { x: 153, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
+          h('rect', { x: 159, y: 74, width: 4, height: 28, fill: '#aaa69d' }),
           h('rect', { x: 44, y: 0, width: 1, height: 120, fill: '#d4d4d4' }),
           h('rect', { x: 89, y: 0, width: 1, height: 120, fill: '#d4d4d4' }),
           h('rect', { x: 134, y: 0, width: 1, height: 120, fill: '#d4d4d4' }),
