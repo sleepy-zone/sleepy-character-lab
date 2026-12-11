@@ -24,7 +24,8 @@
     "README.md",
     "LICENSE",
     "COMMERCIAL-LICENSE.md",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "README.zh-CN.md"
   ],
   "dsh": {
     "bundle": {

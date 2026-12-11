@@ -1,101 +1,105 @@
-# SleepyZone Character Studio / 角色工坊
+# SleepyZone Character Studio
 
-一个本地优先的角色设计工作台，作为 DeepSeek Harness 的侧边栏插件运行。
+**English** | [简体中文](README.zh-CN.md)
 
-它把角色设计拆成三步：**参考图 → 角色卡 → 素材库 → 角色图**。所有数据都在本地，素材库是普通 JSON + 图片，其他项目可以直接读取。
+SleepyZone Character Studio (角色工坊) is a local-first character design workbench for DeepSeek Harness. It runs in the sidebar and turns a character idea into a reusable reference package: **reference images → character card → asset library → character render**. All data stays on disk as JSON and images, so other tools can read the library directly.
 
-## 功能
+![Reference images to character card to asset library to character render](docs/images/workflow.svg)
 
-- **角色卡**：管理角色列表；两步创建（参考图 → 基本信息 + 生成）；同一角色可放多张参考图；Codex 补全资料，姓名按地区文化生成且避开已有角色名；生成时可选择三种卡面模板；鼠标悬停模板可查看版式示意。
-- **素材库**：从同一角色的多张参考图解析发型 / 服装 / 鞋履 / 姿势；第一张为主参考，姿势以主参考为准，其他图辅助确认细节；生成白底素材图入库；服装自带鞋履，鞋履可单独生成用于替换。
-- **角色图**：选角色卡或上传图片，配上素材和场景文字，生成 3:4 单人角色图；最近生成保留记录。
+## Card templates
 
-卡面模板：
+Choose a template when generating a character card. Hover a template in the UI to see its layout.
 
-| 模板 | 比例 | 内容 |
+| Classic | Studio | Lineup |
 | --- | --- | --- |
-| 经典设定表 | 4:3 | 档案栏 + 三视图 + 细节 |
-| 灰棚四格 | 3:2 | 大特写 + 三视图，大特写在左，灰底无文字 |
-| 白底六格 | 16:9 | 三视图 + 三个头部角度，白底无文字 |
+| <img src="docs/images/card-classic.jpg" width="290" alt="Classic character card template" /> | <img src="docs/images/card-studio.jpg" width="290" alt="Studio four-panel character card template" /> | <img src="docs/images/card-lineup.jpg" width="290" alt="White lineup character card template" /> |
+| **Classic setting sheet**<br>4:3 · profile header, full-body views, head studies, details | **Studio four-panel**<br>3:2 · close-up on the left, front / side / back full-body views, gray studio | **White lineup**<br>16:9 · front / side / back full-body + three head angles, white background |
 
-三套模板统一使用经典卡面服装：素色运动内衣 + 平角运动短裤，赤足；角色卡服装选择后续再做。
+All three templates currently use the classic character-card outfit: a plain sports bra and boxer shorts, barefoot. A separate card-outfit selector is planned. Sample cards use a synthetic demo character generated locally with Codex.
 
-## 环境要求
+## Features
 
-- DeepSeek Harness Desktop（开发时使用 `0.2.2-rc.5`，其他 0.2.x 未逐一验证）
-- 本机安装并登录 Codex CLI，`codex` 在 `PATH` 中
-- 主要在 macOS 开发；Windows / Linux 未验证
+- **Character cards**: manage a character list; two-step creation (reference images → profile + generate); multiple reference images of the same character; Codex profile autofill with region-aware names that avoid existing names; three card templates with hover layout previews.
+- **Asset library**: parse hair, outfit, shoe, and pose from multiple reference images of the same character; the first image is the primary pose reference; generate white-background assets and store them with JSON indexes; outfits include shoes by default, and a selected shoe can replace the outfit's shoes.
+- **Character renders**: start from a character card or an uploaded image, combine hair / outfit / shoe / pose assets with scene notes, and generate a 3:4 single-character image. Recent renders are kept.
+- **Local-first**: no telemetry, no author-hosted server. Generated images and metadata stay in your local library; the only network calls are made by your local Codex CLI.
 
-## 安装
+## Requirements
 
-这是 DSH 本地插件，不是独立网页应用。
+- DeepSeek Harness Desktop (developed with `0.2.2-rc.5`; other 0.2.x versions are not individually verified)
+- Codex CLI installed and logged in, with `codex` on `PATH`
+- Developed mainly on macOS; Windows and Linux are untested
 
-1. 克隆或下载本目录
-2. 打开 DSH → **Plugins** → **Add plugin**，选择本目录
-3. 重启或刷新 DSH
-4. 侧边栏出现「角色工坊 / Character Studio」
+## Install
 
-插件通过 `package.json` 的 `dsh.bundle` 和 `dsh.client` 加载，不需要构建。
+This is a local DSH bundle, not a standalone web app.
 
-### 从 Git 安装
+1. Clone or download this directory.
+2. Open DSH → **Plugins** → **Add plugin**, and choose this directory.
+3. Restart or reload DSH.
+4. Open **Character Studio** in the sidebar.
 
-仓库是 public 的，也可以让 DSH agent 用 `plugin_manager install_bundle` 安装，`target` 用：
+The plugin loads through `dsh.bundle` and `dsh.client` in `package.json`; there is no build step.
+
+### Install from Git
+
+The repository is public. You can ask a DSH agent to run `plugin_manager install_bundle` with:
 
 ```text
-git+https://github.com/sleepy-zone/sleepy-character-lab.git#<完整 commit>
+git+https://github.com/sleepy-zone/sleepy-character-lab.git#<full commit>
 ```
 
-建议指向完整 commit；分支/tag 不会自动更新。安装后重启 DSH。
+Use a full commit; branches and tags are not auto-updated. Restart DSH after installation.
 
-不需要 npm publish；`package.json` 的 `private: true` 只影响 npm 发布，不影响 Git 安装。如果要进插件市场，需要市场索引里登记这个 Git 源（或发布后的 npm 包）；DSH Discover 没有默认的第三方市场。
+No npm publish is required. `"private": true` only prevents an npm release; it does not affect Git installation. A marketplace listing would still need a registered Git source or a published npm package.
 
-## 快速使用
+## Quick start
 
-1. **角色卡**：新建角色 → 上传、粘贴或 Codex 生成同一角色的多张参考图 → 填资料，点「Codex 补全」→ 选卡面模板 → 生成角色卡。
-2. **素材库**：上传或粘贴同一角色的多张参考图（第一张是姿势主参考，也可点「设为主参考」调整）→ 解析四类素材 → 校对描述和 prompt → 生成素材图。
-3. **角色图**：选角色卡（或上传图片）→ 选服装即可（自带鞋履）→ 需要换鞋时再选鞋履 → 填场景 / 光线 / 风格 → 生成。
+1. **Character card**: create a character → upload, paste, or Codex-generate multiple reference images of the same character → fill the profile or run **Codex autofill** → choose a card template → generate the card.
+2. **Asset library**: add multiple reference images of the same character (the first one is the pose reference; use **Set as primary** to change it) → analyze the four asset types → review descriptions and prompts → generate the asset images.
+3. **Character render**: choose a character card (or upload an image) → pick an outfit (shoes are included) → optionally replace the shoes → add scene, lighting, and style notes → generate.
 
-没有角色卡也能只上传图片；没有素材也能只填文字生成。所有生成都需要本机 Codex。
+You can render from an uploaded image without a character card, or from text without assets. Every generation uses the local Codex CLI.
 
-## 配置
+## Configuration
 
-插件配置写在 profile 的 `cordis.patch.yml` 对应 row 的 `config` 里，也可以改本包 `cordis.patch.yml` 的默认值。修改后重启 / 刷新插件。
+Plugin configuration lives in the `config` of the matching row in your profile's `cordis.patch.yml`, or in this package's `cordis.patch.yml` defaults. Restart or reload the plugin after changes.
 
-常用字段：
+Common fields:
 
-| 字段 | 默认值 | 说明 |
+| Field | Default | Description |
 | --- | --- | --- |
-| `libraryDir` | `~/Documents/character-lab` | 角色库 / 素材库根目录 |
-| `codexCommand` | 空＝自动查找 | Codex 可执行文件 |
-| `imageModel` | `gpt-6-sol` | 图片生成模型 |
-| `analysisModel` | `gpt-6-sol` | 解析 / 资料补全模型 |
-| `maxUploadBytes` | `20971520`（20 MiB） | 上传上限，客户端和宿主共用 |
-| `imageTimeoutMs` | `240000` | 图片生成超时 |
-| `maxRecentRenders` | `8` | 最近生成展示数量 |
-| `allowRemoteImageFetch` | `true` | 是否允许抓取网络参考图 |
-| `allowLocalImagePaths` | `true` | 是否允许从本地路径导入参考图 |
+| `libraryDir` | `~/Documents/character-lab` | Character / asset library root |
+| `codexCommand` | empty = auto-detect | Codex executable |
+| `imageModel` | `gpt-6-sol` | Image generation model |
+| `analysisModel` | `gpt-6-sol` | Analysis / profile model |
+| `maxUploadBytes` | `20971520` (20 MiB) | Upload limit, shared by client and host |
+| `imageTimeoutMs` | `240000` | Image generation timeout |
+| `maxRecentRenders` | `8` | Number of recent renders shown |
+| `allowRemoteImageFetch` | `true` | Allow fetching reference images from URLs |
+| `allowLocalImagePaths` | `true` | Allow importing reference images from local paths |
 
-完整字段和默认值见 [cordis.patch.yml](cordis.patch.yml) 和 [docs/CONFIG-DESIGN.md](docs/CONFIG-DESIGN.md)。开发时仍可用 `SCL_LIBRARY_DIR`、`CODEX_COMMAND`、`CODEX_HOME` 作为回退。
+See [cordis.patch.yml](cordis.patch.yml) and [docs/CONFIG-DESIGN.md](docs/CONFIG-DESIGN.md) for the full set. During development, `SCL_LIBRARY_DIR`, `CODEX_COMMAND`, and `CODEX_HOME` are still available as fallbacks.
 
-## 数据
+## Data
 
 ```text
 ~/Documents/character-lab/
-  library.json        # 角色卡 + 角色图记录
-  images/             # 角色卡、参考图、角色图
-  library/            # 素材库
+  library.json        # character cards + character render records
+  images/             # cards, reference images, renders
+  library/            # asset library
     hair/ outfit/ shoe/ pose/
-    _sources/         # 素材参考图
+    _sources/         # asset reference images
 ```
 
-- 角色库 `schemaVersion: 3`，素材索引 `schemaVersion: 1`
-- 图片按 PNG / JPG / WebP 保存，缩略图是 WebP
-- 备份：直接复制整个 `character-lab` 目录
-- 可以用 `libraryDir` 换位置；数据格式细节见 [docs/DETAIL.md](docs/DETAIL.md)
+- Character library `schemaVersion: 3`; asset indexes `schemaVersion: 1`
+- Images are stored as PNG / JPG / WebP; thumbnails are WebP
+- Back up by copying the whole `character-lab` directory
+- Change the location with `libraryDir`; format details are in [docs/DETAIL.md](docs/DETAIL.md)
 
-## 开发
+## Development
 
-没有构建步骤，直接改 JS：
+There is no build step; edit the JS directly:
 
 ```bash
 node --check index.js
@@ -104,34 +108,38 @@ node --check settings.js
 node --check prompts.js
 ```
 
-改完重载插件 / 刷新 DSH 页面。主要文件：
+Reload the plugin or refresh the DSH page after changes. Main files:
 
-| 文件 | 作用 |
+| File | Purpose |
 | --- | --- |
-| `index.js` | Host：本地库、图片、Codex 调用、同源 API |
-| `client.js` | 浏览器：角色列表、两步创建、素材库、角色图 |
-| `settings.js` | 插件配置默认值、校验和有效配置 |
-| `prompts.js` | 角色卡 / 参考图 / 补全 / 素材 / 角色图提示词 |
-| `profile.schema.json` | 基本信息补全输出 Schema |
-| `assets.schema.json` | 素材解析输出 Schema |
+| `index.js` | Host: local library, images, Codex calls, same-origin API |
+| `client.js` | Browser: character list, two-step creation, asset library, character renders |
+| `settings.js` | Plugin config defaults, validation, resolved settings |
+| `prompts.js` | Prompts for cards, references, profile autofill, assets, renders |
+| `profile.schema.json` | Profile autofill output schema |
+| `assets.schema.json` | Asset analysis output schema |
 
-开发时建议用干净的测试数据目录，不要拿真实角色库跑生成。欢迎 Issue / PR；开始前读 [CONTRIBUTING.md](CONTRIBUTING.md)，不要提交用户数据、生成图片或第三方素材。
+Use a clean test library while developing; do not run generation against real character data. Issues and PRs are welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) first. Do not commit user data, generated images, or third-party assets.
 
-## 隐私与限制
+## Privacy & limits
 
-- 插件不收集遥测，不把角色数据上传到作者服务器
-- 使用 Codex 生成时，提示词和参考图会交由本机 Codex CLI 及其模型服务处理
-- 不保存 API Key；生成能力来自本机 Codex 登录态
-- 只支持成年角色；不生成裸露、性化或色情内容
-- 参考图必须是你有权使用的图片
-- 早期项目：一个角色一张当前卡；参考图可多张；素材入库后暂不支持改元数据；没有云同步
+- No telemetry and no author-hosted data collection.
+- Prompts and reference images are sent to your local Codex CLI and its model service when you generate.
+- No API key is stored; generation uses your local Codex login.
+- Adult characters only; no nudity, sexualization, or explicit content.
+- Only use reference images you have the right to use.
+- Early-stage project: one current card per character; multiple reference images are supported; asset metadata is not editable after ingest; no cloud sync.
 
-## License / 许可
+## License
 
-本项目是 **source-available**，不是 OSI 开源项目：
+This project is **source-available**, not an OSI open-source project:
 
-- **免费**：个人、爱好、学习、研究、评测、非商业组织等非商业用途，按 [PolyForm Noncommercial 1.0.0](LICENSE)
-- **商业用途需要单独授权**：公司内部工具、客户交付、付费产品 / 内容、SaaS、工作室生产、转售等，见 [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)
-- 商用授权请联系 [@sleepy-zone](https://github.com/sleepy-zone)，或在仓库开 `commercial-license` Issue
+- **Free** for personal, hobby, learning, research, evaluation, and other noncommercial use under [PolyForm Noncommercial 1.0.0](LICENSE).
+- **Commercial use requires a separate license**: internal company tools, client work, paid products or content, SaaS, studio production, resale, and similar uses. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+- For commercial licensing, contact [@sleepy-zone](https://github.com/sleepy-zone) or open a `commercial-license` issue.
 
-本项目与 DeepSeek、OpenAI / Codex 没有隶属关系。
+This project is not affiliated with DeepSeek or OpenAI / Codex.
+
+---
+
+**English** | [简体中文](README.zh-CN.md)
