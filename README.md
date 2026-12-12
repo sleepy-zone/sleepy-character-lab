@@ -17,6 +17,20 @@ Choose a template when generating a character card. Hover a template in the UI t
 
 All three templates currently use the classic character-card outfit: a plain sports bra and boxer shorts, barefoot. A separate card-outfit selector is planned. Sample cards use a synthetic demo character generated locally with Codex.
 
+## A look inside
+
+### Asset library
+
+<img src="docs/images/asset-library.jpg" width="820" alt="Asset library with hair, outfit, shoe, and pose assets" />
+
+Parse multiple reference images of one character, review the four extracted asset types, and generate white-background assets. Hair, outfit, shoe, and pose live in separate JSON indexes with searchable tags.
+
+### Character render
+
+<img src="docs/images/character-render.jpg" width="320" alt="3:4 character render" />
+
+A 3:4 render composed from a character card, outfit, pose, and scene notes. The demo character is synthetic and generated locally with Codex.
+
 ## Features
 
 - **Character cards**: manage a character list; two-step creation (reference images → profile + generate); multiple reference images of the same character; Codex profile autofill with region-aware names that avoid existing names; three card templates with hover layout previews.
