@@ -7,10 +7,12 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.14.0'
+    const CLIENT_VERSION = '2.15.0'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
+    const POSE_DB_MCP_PAGE = 'https://ai-pose-database.pages.dev/mcp'
+    const POSE_DB_TOKEN_KEY = 'sleepy-character-studio.pose-db-token'
     const DEFAULT_SETTINGS = {
       version: CLIENT_VERSION,
       libraryDir: '~/Documents/character-lab',
@@ -408,7 +410,75 @@ window.__ModuleLoader__.load({
   "已刷新本地库": "Local library refreshed",
   "刷新失败：": "Refresh failed: ",
   "有任务进行中，完成后再刷新": "A task is running; refresh after it finishes",
-  "只支持 PNG、JPG、WebP 图片": "Only PNG, JPG, or WebP images are supported"
+  "只支持 PNG、JPG、WebP 图片": "Only PNG, JPG, or WebP images are supported",
+  "外部姿势库": "External pose library",
+  "AI Pose Database": "AI Pose Database",
+  "从 AI Pose Database 搜索并导入姿势参考。不需要填写 poseId、angle 或 map。": "Search and import pose references from AI Pose Database. No need to fill in poseId, angle, or map.",
+  "打开姿势库 MCP 页面": "Open pose library MCP page",
+  "粘贴 MCP token": "Paste MCP token",
+  "连接中…": "Connecting…",
+  "连接": "Connect",
+  "已连接姿势库。搜索姿势，点一个结果查看预览，再导入为姿势参考。": "Pose library connected. Search, click a result to preview, then import it as a pose reference.",
+  "在 AI Pose Database 登录后，从 MCP 页面复制 token，粘贴到这里；只需要连接一次。": "Sign in to AI Pose Database, copy the token from the MCP page, and paste it here; you only need to connect once.",
+  "搜索": "Search",
+  "姿势名称、标签或 prompt": "Pose name, tag, or prompt",
+  "分类": "Category",
+  "全部分类": "All categories",
+  "搜索中…": "Searching…",
+  "搜索姿势": "Search poses",
+  "分享码（可选）": "Share code (optional)",
+  "打开分享码": "Open share code",
+  "输入关键词搜索，或粘贴别人分享的姿势分享码。": "Search by keyword, or paste a pose share code someone sent you.",
+  "没有找到匹配的姿势。": "No matching poses found.",
+  "正在读取姿势…": "Loading pose…",
+  "角度": "Angle",
+  "图片类型": "Image type",
+  "导入中…": "Importing…",
+  "导入为姿势参考": "Import as pose reference",
+  "复制分享码": "Copy share code",
+  "导入后会回到素材入库，点击「解析参考图」继续。": "After import you return to asset ingest; click “Analyze reference” to continue.",
+  "分享码格式不正确": "Invalid share code format",
+  "请先粘贴姿势库 MCP token": "Paste the pose library MCP token first",
+  "连接姿势库失败：": "Could not connect to the pose library: ",
+  "搜索失败：": "Search failed: ",
+  "读取姿势失败：": "Could not load pose: ",
+  "导入失败：": "Import failed: ",
+  "已复制姿势分享码": "Pose share code copied",
+  "已导入姿势参考，点击「解析参考图」继续": "Pose reference imported; click “Analyze reference” to continue",
+  "请先连接姿势库：缺少 MCP token": "Connect the pose library first: MCP token is missing",
+  "无法连接姿势库：": "Could not connect to the pose library: ",
+  "姿势库接口失败": "Pose library request failed",
+  "姿势库返回无法解析：": "Pose library returned an unreadable response: ",
+  "姿势库错误：": "Pose library error: ",
+  "姿势库没有返回结果": "Pose library returned no result",
+  "姿势库没有返回可解析的内容": "Pose library returned no readable content",
+  "姿势库返回的内容不是 JSON": "Pose library response is not JSON",
+  "缺少姿势 ID": "Pose ID is required",
+  "未知的姿势角度": "Unknown pose angle",
+  "未知的姿势图片类型": "Unknown pose image type",
+  "未知的姿势分类": "Unknown pose category",
+  "姿势库没有返回图片地址": "Pose library returned no image URL",
+  "姿势库返回空响应": "Pose library returned an empty response",
+  "姿势库返回了无法解析的流式响应": "Pose library returned an unreadable streaming response",
+  "站姿": "Standing",
+  "坐姿": "Sitting",
+  "上半身": "Upper body",
+  "双人": "Couple",
+  "动作": "Action",
+  "行走 / 回眸": "Walking / turning",
+  "手部 / 道具": "Hands / props",
+  "广告 / 视频": "Ad / video",
+  "写真": "Gravure",
+  "正面": "Front",
+  "斜侧": "Three-quarter",
+  "侧面": "Side",
+  "俯视": "High angle",
+  "仰视": "Low angle",
+  "人台线稿": "Mannequin",
+  "深度图": "Depth map",
+  "Canny 线稿": "Canny map",
+  "姿势": "Pose",
+  "姿势预览": "Pose preview"
 }
 
     Object.assign(EN_TEXT, {
@@ -486,6 +556,7 @@ window.__ModuleLoader__.load({
     const DYNAMIC_TRANSLATIONS = [
       [/^删除「(.*)」？$/, (m) => 'Delete “' + m[1] + '”?'],
       [/^(经典设定表|灰棚四格|白底六格|套装参考)，(.+)$/, (m) => uiWord(m[1]) + ', ' + translateText(m[2])],
+      [/^找到 (\d+) 个姿势，显示 (\d+) 个。$/, (m) => 'Found ' + m[1] + ' poses, showing ' + m[2] + '.'],
       [/^(.+)大图$/, (m) => uiWord(m[1]) + ' full size'],
       [/^(.+)详情$/, (m) => uiWord(m[1]) + ' details'],
       [/^查看大图：(.*)$/, (m) => 'View full size: ' + m[1]],
@@ -1285,6 +1356,23 @@ window.__ModuleLoader__.load({
         .scl-root .scl-tab { font-size: 12px; }
         .scl-panel-head .scl-actions { gap: 5px; }
         .scl-root .scl-generate-inline { padding-inline: 9px; }
+
+      .scl-pose-db { display: grid; gap: 14px; }
+      .scl-pose-db-connect { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; margin-top: 12px; }
+      .scl-pose-db-search { display: grid; grid-template-columns: minmax(0,1fr) minmax(120px, 160px) auto; gap: 8px; align-items: end; }
+      .scl-pose-db-share { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; margin-top: 10px; }
+      .scl-pose-db-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap: 8px; margin-top: 12px; max-height: 320px; overflow: auto; }
+      .scl-root .scl-pose-db-card { display: grid; gap: 3px; text-align: left; padding: 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); cursor: pointer; }
+      .scl-root .scl-pose-db-card:hover { border-color: var(--edge); background: var(--tint); }
+      .scl-pose-db-card small { color: var(--quiet); overflow-wrap: anywhere; }
+      .scl-pose-db-preview { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0,1fr); gap: 16px; align-items: start; margin-top: 12px; }
+      .scl-pose-db-preview img { width: 100%; max-height: 380px; object-fit: contain; background: var(--soft); border-radius: 10px; }
+      .scl-pose-db-meta { display: grid; gap: 10px; min-width: 0; }
+      .scl-pose-db-selectors { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+      .scl-root .scl-pose-db select { height: 36px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+      @container studio (max-width: 660px) {
+        .scl-pose-db-preview { grid-template-columns: 1fr; }
+        .scl-pose-db-search, .scl-pose-db-connect, .scl-pose-db-share { grid-template-columns: 1fr; }
       }
     `
 
@@ -1476,6 +1564,7 @@ window.__ModuleLoader__.load({
         || assets.fetching || assets.uploading || assets.analyzing || assets.generatingAll
         || Object.values(assets.status || {}).includes('generating')
         || render.generating || render.uploading
+        || assets.poseDb?.importing
       )
     }
 
@@ -2041,6 +2130,298 @@ window.__ModuleLoader__.load({
       )
     }
 
+
+    const POSE_DB_CATEGORY_LABELS = {
+      standing: '站姿', sitting: '坐姿', upper_body: '上半身', couple: '双人',
+      action: '动作', walk_turn: '行走 / 回眸', hands_props: '手部 / 道具',
+      ad_video: '广告 / 视频', gravure: '写真',
+    }
+    const POSE_DB_ANGLE_LABELS = { front: '正面', diag: '斜侧', side: '侧面', high: '俯视', low: '仰视' }
+    const POSE_DB_MAP_LABELS = { mannequin: '人台线稿', depth: '深度图', openpose: 'OpenPose', canny: 'Canny 线稿' }
+
+    function readPoseDbToken() {
+      try { return window.localStorage.getItem(POSE_DB_TOKEN_KEY) || '' } catch { return '' }
+    }
+
+    function storePoseDbToken(value) {
+      try {
+        if (value) window.localStorage.setItem(POSE_DB_TOKEN_KEY, value)
+        else window.localStorage.removeItem(POSE_DB_TOKEN_KEY)
+      } catch {}
+    }
+
+    function defaultPoseDbState() {
+      return {
+        token: readPoseDbToken(), query: '', category: '', categories: [], categoriesLoaded: false,
+        loadingCategories: false, results: null, total: 0, searching: false,
+        selected: null, detailLoading: false, angle: 'front', map: 'mannequin',
+        importing: false, error: '', shareInput: '',
+      }
+    }
+
+    function poseDbShareCode(pose) {
+      return 'ai-pose-database:' + encodeURIComponent(pose.id) +
+        '?angle=' + encodeURIComponent(pose.angle || 'front') +
+        '&map=' + encodeURIComponent(pose.map || 'mannequin')
+    }
+
+    function parsePoseDbShareCode(value) {
+      const raw = String(value || '').trim()
+      const match = /^(?:ai-pose-database:)?([A-Za-z0-9_-]{1,120})(?:\?(.*))?$/.exec(raw)
+      if (!match) return null
+      const params = new URLSearchParams(match[2] || '')
+      const angle = params.get('angle') || 'front'
+      const map = params.get('map') || 'mannequin'
+      if (!POSE_DB_ANGLE_LABELS[angle] || !POSE_DB_MAP_LABELS[map]) return null
+      return { id: match[1], angle, map }
+    }
+
+    async function poseDbApi(path, body) {
+      const response = await fetch(API + '/assets/pose-db/' + path, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!response.ok) throw new Error(await readApiError(response, '姿势库请求失败'))
+      return response.json()
+    }
+
+    function PoseDbPanel({ notify, onImport, settings }) {
+      const [poseDb, setPoseDb] = useStudioState('assets', 'poseDb', defaultPoseDbState)
+      const update = (patch) => setPoseDb((prev) => ({ ...prev, ...patch }))
+
+      const loadCategories = async (tokenValue) => {
+        update({ loadingCategories: true, error: '' })
+        try {
+          const data = await poseDbApi('categories', { token: tokenValue })
+          update({
+            loadingCategories: false,
+            categoriesLoaded: true,
+            categories: Array.isArray(data.categories) ? data.categories : [],
+          })
+        } catch (error) {
+          update({ loadingCategories: false, error: '连接姿势库失败：' + (error.message || '未知错误') })
+        }
+      }
+
+      useEffect(() => {
+        if (poseDb.token && !poseDb.categoriesLoaded && !poseDb.loadingCategories) loadCategories(poseDb.token)
+      }, [poseDb.token])
+
+      const connect = async () => {
+        const token = poseDb.token.trim()
+        if (!token) {
+          update({ error: '请先粘贴姿势库 MCP token' })
+          return
+        }
+        storePoseDbToken(token)
+        update({ token, categories: [], categoriesLoaded: false, results: null, selected: null, error: '' })
+        await loadCategories(token)
+      }
+
+      const search = async () => {
+        if (poseDb.searching) return
+        if (!poseDb.token.trim()) {
+          update({ error: '请先粘贴姿势库 MCP token' })
+          return
+        }
+        update({ searching: true, error: '', selected: null, results: null })
+        try {
+          const data = await poseDbApi('search', {
+            token: poseDb.token,
+            query: poseDb.query.trim(),
+            category: poseDb.category || undefined,
+            limit: 20,
+          })
+          update({ searching: false, results: data.poses || [], total: data.total || 0 })
+        } catch (error) {
+          update({ searching: false, error: '搜索失败：' + (error.message || '未知错误') })
+        }
+      }
+
+      const openPose = async (id, angle, map) => {
+        if (!poseDb.token.trim()) {
+          update({ error: '请先粘贴姿势库 MCP token' })
+          return
+        }
+        update({ detailLoading: true, selected: null, angle, map, error: '' })
+        try {
+          const data = await poseDbApi('get', { token: poseDb.token, id, angle, map })
+          update({ detailLoading: false, selected: data, angle: data.angle || angle, map: data.map || map })
+        } catch (error) {
+          update({ detailLoading: false, error: '读取姿势失败：' + (error.message || '未知错误') })
+        }
+      }
+
+      const openResult = (pose) => {
+        const angle = Array.isArray(pose.angles) && pose.angles.includes('front') ? 'front' : (pose.angles?.[0] || 'front')
+        const map = Array.isArray(pose.maps) && pose.maps.includes('mannequin') ? 'mannequin' : (pose.maps?.[0] || 'mannequin')
+        openPose(pose.id, angle, map)
+      }
+
+      const openShare = () => {
+        const parsed = parsePoseDbShareCode(poseDb.shareInput)
+        if (!parsed) {
+          update({ error: '分享码格式不正确' })
+          return
+        }
+        openPose(parsed.id, parsed.angle, parsed.map)
+      }
+
+      const changeAngle = (value) => {
+        if (!poseDb.selected) return
+        const id = poseDb.selected.id
+        update({ angle: value })
+        openPose(id, value, poseDb.map)
+      }
+
+      const changeMap = (value) => {
+        if (!poseDb.selected) return
+        const id = poseDb.selected.id
+        update({ map: value })
+        openPose(id, poseDb.angle, value)
+      }
+
+      const importSelected = async () => {
+        if (!poseDb.selected || poseDb.importing) return
+        update({ importing: true, error: '' })
+        try {
+          const result = await poseDbApi('import', {
+            token: poseDb.token,
+            id: poseDb.selected.id,
+            angle: poseDb.angle,
+            map: poseDb.map,
+          })
+          update({ importing: false, selected: null })
+          onImport(result)
+        } catch (error) {
+          update({ importing: false, error: '导入失败：' + (error.message || '未知错误') })
+        }
+      }
+
+      const copyShare = () => {
+        if (!poseDb.selected) return
+        copyText(poseDbShareCode(poseDb.selected), notify, '已复制姿势分享码')
+      }
+
+      const categoryLabel = (category) => POSE_DB_CATEGORY_LABELS[category.id] || category.label || category.id
+      const angleOptions = poseDb.selected?.angles?.length ? poseDb.selected.angles : [poseDb.angle]
+      const mapOptions = poseDb.selected?.maps?.length ? poseDb.selected.maps : [poseDb.map]
+
+      return h('div', { className: 'scl-pose-db' },
+        h('section', { className: 'scl-panel' },
+          h('div', { className: 'scl-panel-head' },
+            h('div', null,
+              h('h2', null, '外部姿势库'),
+              h('p', null, '从 AI Pose Database 搜索并导入姿势参考。不需要填写 poseId、angle 或 map。'),
+            ),
+            h('a', {
+              className: 'scl-btn', href: POSE_DB_MCP_PAGE, target: '_blank', rel: 'noopener noreferrer',
+            }, '打开姿势库 MCP 页面'),
+          ),
+          h('div', { className: 'scl-pose-db-connect' },
+            h('label', { className: 'scl-field' },
+              h('span', null, 'MCP token'),
+              h('input', {
+                type: 'password', value: poseDb.token, placeholder: '粘贴 MCP token',
+                autoComplete: 'off', spellCheck: false,
+                onChange: (e) => update({ token: e.target.value }),
+              }),
+            ),
+            h(Btn, { primary: true, onClick: connect, disabled: poseDb.loadingCategories }, poseDb.loadingCategories ? '连接中…' : '连接'),
+          ),
+          h('p', { className: 'scl-hint' }, poseDb.categoriesLoaded
+            ? '已连接姿势库。搜索姿势，点一个结果查看预览，再导入为姿势参考。'
+            : '在 AI Pose Database 登录后，从 MCP 页面复制 token，粘贴到这里；只需要连接一次。'),
+        ),
+        poseDb.error ? h('p', { className: 'scl-error' }, poseDb.error) : null,
+        h('section', { className: 'scl-panel' },
+          h('div', { className: 'scl-pose-db-search' },
+            h('label', { className: 'scl-field' },
+              h('span', null, '搜索'),
+              h('input', {
+                value: poseDb.query, placeholder: '姿势名称、标签或 prompt', spellCheck: false,
+                onChange: (e) => update({ query: e.target.value }),
+                onKeyDown: (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) search() },
+              }),
+            ),
+            h('label', { className: 'scl-field' },
+              h('span', null, '分类'),
+              h('select', { value: poseDb.category, onChange: (e) => update({ category: e.target.value }) },
+                h('option', { value: '' }, '全部分类'),
+                ...(poseDb.categories || []).map((category) => h('option', { key: category.id, value: category.id }, categoryLabel(category))),
+              ),
+            ),
+            h(Btn, { primary: true, icon: 'search', onClick: search, disabled: poseDb.searching }, poseDb.searching ? '搜索中…' : '搜索姿势'),
+          ),
+          h('div', { className: 'scl-pose-db-share' },
+            h('label', { className: 'scl-field' },
+              h('span', null, '分享码（可选）'),
+              h('input', {
+                value: poseDb.shareInput, placeholder: 'ai-pose-database:full_single_P015?angle=front&map=mannequin', spellCheck: false,
+                onChange: (e) => update({ shareInput: e.target.value }),
+                onKeyDown: (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) openShare() },
+              }),
+            ),
+            h(Btn, { onClick: openShare, disabled: !poseDb.shareInput.trim() }, '打开分享码'),
+          ),
+          poseDb.results === null && !poseDb.detailLoading
+            ? h('p', { className: 'scl-hint' }, '输入关键词搜索，或粘贴别人分享的姿势分享码。')
+            : null,
+          poseDb.results !== null
+            ? h('div', null,
+                h('p', { className: 'scl-hint' }, '找到 ' + poseDb.total + ' 个姿势，显示 ' + poseDb.results.length + ' 个。'),
+                poseDb.results.length
+                  ? h('div', { className: 'scl-pose-db-grid' },
+                      ...poseDb.results.map((pose) => h('button', {
+                        key: pose.id, type: 'button', className: 'scl-pose-db-card', onClick: () => openResult(pose),
+                      },
+                        h('strong', null, pose.name || pose.id),
+                        h('small', null, pose.id),
+                        h('span', { className: 'scl-tag' }, POSE_DB_CATEGORY_LABELS[pose.category] || pose.category),
+                      )),
+                    )
+                  : h('p', { className: 'scl-hint' }, '没有找到匹配的姿势。'),
+              )
+            : null,
+          poseDb.detailLoading
+            ? h('div', { className: 'scl-preview-empty' }, h('span', { className: 'scl-loader' }), h('b', null, '正在读取姿势…'))
+            : poseDb.selected
+              ? h('div', { className: 'scl-pose-db-preview' },
+                  h('img', { src: poseDb.selected.image_url, alt: poseDb.selected.name || '姿势预览' }),
+                  h('div', { className: 'scl-pose-db-meta' },
+                    h('div', null,
+                      h('strong', null, poseDb.selected.name || '姿势'),
+                      h('p', { className: 'scl-hint' }, poseDb.selected.id + ' · ' + (POSE_DB_CATEGORY_LABELS[poseDb.selected.category] || poseDb.selected.category || '')),
+                    ),
+                    h('div', { className: 'scl-pose-db-selectors' },
+                      h('label', { className: 'scl-field' },
+                        h('span', null, '角度'),
+                        h('select', { value: poseDb.angle, onChange: (e) => changeAngle(e.target.value) },
+                          ...angleOptions.map((angle) => h('option', { key: angle, value: angle }, POSE_DB_ANGLE_LABELS[angle] || angle)),
+                        ),
+                      ),
+                      h('label', { className: 'scl-field' },
+                        h('span', null, '图片类型'),
+                        h('select', { value: poseDb.map, onChange: (e) => changeMap(e.target.value) },
+                          ...mapOptions.map((map) => h('option', { key: map, value: map }, POSE_DB_MAP_LABELS[map] || map)),
+                        ),
+                      ),
+                    ),
+                    poseDb.selected.prompt_en ? h('p', { className: 'scl-hint' }, poseDb.selected.prompt_en) : null,
+                    h('div', { className: 'scl-actions' },
+                      h(Btn, { primary: true, icon: 'download', onClick: importSelected, disabled: poseDb.importing }, poseDb.importing ? '导入中…' : '导入为姿势参考'),
+                      h(Btn, { icon: 'copy', onClick: copyShare }, '复制分享码'),
+                    ),
+                    h('p', { className: 'scl-hint' }, '导入后会回到素材入库，点击「解析参考图」继续。'),
+                  ),
+                )
+              : null,
+        ),
+      )
+    }
+
     function AssetsPage({ notify, onCount, active, settings = DEFAULT_SETTINGS }) {
       const [data, setData] = useStudioState('assets', 'data', null)
       const [loaded, setLoaded] = useStudioState('assets', 'loaded', false)
@@ -2137,6 +2518,18 @@ window.__ModuleLoader__.load({
         if (url) setRefUrl(url)
         resetAnalysis()
         return true
+      }
+
+      const importExternalPose = (pose) => {
+        if (!pose || !pose.id) return
+        if (refIds.length >= MAX_REFERENCE_IMAGES) {
+          notify('最多 ' + MAX_REFERENCE_IMAGES + ' 张参考图')
+          return
+        }
+        if (addReferences([pose.id], pose.sourceUrl || 'https://ai-pose-database.pages.dev/')) {
+          setSubTab('ingest')
+          notify('已导入姿势参考，点击「解析参考图」继续')
+        }
       }
 
       const removeReferenceAt = (id) => {
@@ -2668,7 +3061,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'scl-page-head' },
           h('h1', null, '素材库'),
           h('div', { className: 'scl-mode-tabs' },
-            ...[['ingest', '素材入库', 'plus'], ['library', '浏览素材', 'grid']].map(([key, label, icon]) =>
+            ...[['ingest', '素材入库', 'plus'], ['library', '浏览素材', 'grid'], ['pose-db', '外部姿势库', 'spark']].map(([key, label, icon]) =>
               h('button', {
                 key, type: 'button', className: 'scl-mode-tab', 'aria-pressed': subTab === key,
                 onClick: () => setSubTab(key),
@@ -2719,7 +3112,9 @@ window.__ModuleLoader__.load({
                     ),
                   ),
                 )
-              : renderLibrary(),
+              : subTab === 'pose-db'
+                ? h(PoseDbPanel, { notify, onImport: importExternalPose, settings })
+                : renderLibrary(),
         previewImage && h(ImageDialog, { image: previewImage, onClose: () => setPreviewImage(null) }),
         detail && h(AssetDialog, {
           key: detail.type + ':' + detail.id,

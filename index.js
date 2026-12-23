@@ -45,6 +45,12 @@ const ASSET_TYPE_SET = new Set(ASSET_TYPE_KEYS)
 const ASSET_FIELDS = ASSET_FIELD_DEFS
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/
 const MAX_REFERENCE_IMAGES = 6
+const POSE_DB_MCP_URL = process.env.SCL_POSE_DB_MCP_URL || 'https://ai-pose-database-mcp.agiaibusi.workers.dev/mcp'
+const POSE_DB_PAGE_URL = 'https://ai-pose-database.pages.dev/'
+const POSE_DB_ANGLES = new Set(['front', 'diag', 'side', 'high', 'low'])
+const POSE_DB_MAPS = new Set(['mannequin', 'depth', 'openpose', 'canny'])
+const POSE_DB_CATEGORIES = new Set(['standing', 'sitting', 'upper_body', 'couple', 'action', 'walk_turn', 'hands_props', 'ad_video', 'gravure'])
+let poseDbRequestId = 1
 
 const IMAGE_FORMATS = [
   { ext: '.png', mime: 'image/png' },
@@ -1099,6 +1105,149 @@ async function fetchRemoteImage(url) {
   return { bytes, format, finalUrl: response.url || parsed.href }
 }
 
+
+function parsePoseDbMcpPayload(textValue, contentType) {
+  const raw = String(textValue || '').trim()
+  if (!raw) throw new Error('姿势库返回空响应')
+  if (String(contentType || '').includes('text/event-stream')) {
+    const events = raw.split(/\r?\n\r?\n+/)
+    for (let index = events.length - 1; index >= 0; index -= 1) {
+      const data = events[index].split(/\r?\n/)
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trim())
+        .join('\n')
+      if (!data) continue
+      try {
+        const parsed = JSON.parse(data)
+        if (parsed && (parsed.result !== undefined || parsed.error !== undefined)) return parsed
+      } catch {
+        // Try an earlier event.
+      }
+    }
+    throw new Error('姿势库返回了无法解析的流式响应')
+  }
+  return JSON.parse(raw)
+}
+
+async function callPoseDbMcp(tokenValue, toolName, toolArguments = {}) {
+  const token = readString(tokenValue, 1000)
+  if (!token) throw httpError(400, '请先连接姿势库：缺少 MCP token')
+  let response
+  try {
+    response = await fetch(POSE_DB_MCP_URL, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: 'Bearer ' + token,
+        'mcp-protocol-version': '2025-06-18',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: poseDbRequestId++,
+        method: 'tools/call',
+        params: { name: toolName, arguments: toolArguments },
+      }),
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch (error) {
+    throw httpError(502, '无法连接姿势库：' + (error?.message || '网络错误'))
+  }
+  const text = await response.text().catch(() => '')
+  if (!response.ok) {
+    let detail = ''
+    try { detail = JSON.parse(text)?.error?.message || '' } catch {}
+    throw httpError(response.status === 401 ? 401 : 502, '姿势库接口失败' + (detail ? '：' + detail : '（HTTP ' + response.status + '）'))
+  }
+  let envelope
+  try {
+    envelope = parsePoseDbMcpPayload(text, response.headers.get('content-type'))
+  } catch (error) {
+    throw httpError(502, '姿势库返回无法解析：' + (error?.message || '未知错误'))
+  }
+  if (envelope.error) throw httpError(502, '姿势库错误：' + (envelope.error.message || '未知错误'))
+  const result = envelope.result
+  if (!result) throw httpError(502, '姿势库没有返回结果')
+  const content = Array.isArray(result.content) ? result.content : []
+  const textContent = content.find((item) => item?.type === 'text' && typeof item.text === 'string')
+  if (result.isError) throw httpError(502, '姿势库错误：' + (textContent?.text || '未知错误'))
+  if (!textContent) throw httpError(502, '姿势库没有返回可解析的内容')
+  try {
+    return JSON.parse(textContent.text)
+  } catch {
+    throw httpError(502, '姿势库返回的内容不是 JSON')
+  }
+}
+
+function readPoseDbIdentity(body) {
+  const id = readString(body?.id, 200)
+  if (!id) throw httpError(400, '缺少姿势 ID')
+  const angle = readString(body?.angle, 20) || 'front'
+  const map = readString(body?.map, 20) || 'mannequin'
+  if (!POSE_DB_ANGLES.has(angle)) throw httpError(400, '未知的姿势角度')
+  if (!POSE_DB_MAPS.has(map)) throw httpError(400, '未知的姿势图片类型')
+  return { id, angle, map }
+}
+
+async function handlePoseDbRoute(req, res, sub) {
+  if (req.method !== 'POST') throw httpError(405, 'method not allowed')
+  const body = await readJson(req, 32 * 1024)
+  if (sub === '/assets/pose-db/categories') {
+    const data = await callPoseDbMcp(body.token, 'list_categories', {})
+    return sendJson(res, 200, data)
+  }
+  if (sub === '/assets/pose-db/search') {
+    const args = {
+      limit: Math.min(50, Math.max(1, Number(body.limit) || 20)),
+      offset: Math.max(0, Number(body.offset) || 0),
+    }
+    const query = readString(body.query, 200)
+    if (query) args.query = query
+    const category = readString(body.category, 40)
+    if (category) {
+      if (!POSE_DB_CATEGORIES.has(category)) throw httpError(400, '未知的姿势分类')
+      args.category = category
+    }
+    const angle = readString(body.angle, 20)
+    if (angle) {
+      if (!POSE_DB_ANGLES.has(angle)) throw httpError(400, '未知的姿势角度')
+      args.angle = angle
+    }
+    const map = readString(body.map, 20)
+    if (map) {
+      if (!POSE_DB_MAPS.has(map)) throw httpError(400, '未知的姿势图片类型')
+      args.map = map
+    }
+    const data = await callPoseDbMcp(body.token, 'search_poses', args)
+    return sendJson(res, 200, data)
+  }
+  if (sub === '/assets/pose-db/get') {
+    const identity = readPoseDbIdentity(body)
+    const data = await callPoseDbMcp(body.token, 'get_pose', { ...identity, size: 'full' })
+    return sendJson(res, 200, data)
+  }
+  if (sub === '/assets/pose-db/import') {
+    if (!getSettings().allowRemoteImageFetch) throw httpError(403, '当前配置禁用了网络图片抓取')
+    const identity = readPoseDbIdentity(body)
+    const pose = await callPoseDbMcp(body.token, 'get_pose', { ...identity, size: 'full' })
+    if (!pose || typeof pose.image_url !== 'string' || !pose.image_url) throw httpError(502, '姿势库没有返回图片地址')
+    const image = await fetchRemoteImage(pose.image_url)
+    const id = 'ref_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)
+    await saveAssetSource(id, image.bytes, image.format)
+    return sendJson(res, 200, {
+      id,
+      sourceUrl: POSE_DB_PAGE_URL,
+      provider: 'ai-pose-database',
+      poseId: pose.id || identity.id,
+      angle: pose.angle || identity.angle,
+      map: pose.map || identity.map,
+      name: pose.name || '',
+      tags: Array.isArray(pose.tags) ? pose.tags : [],
+    })
+  }
+  throw httpError(404, 'unknown pose database endpoint')
+}
+
 function readString(value, limit = 2000) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : ''
 }
@@ -1308,6 +1457,8 @@ async function handleAssetRoute(req, res, sub) {
     const counts = Object.fromEntries(ASSET_TYPE_KEYS.map((type) => [type, types[type].items.length]))
     return sendJson(res, 200, { libraryDir: assetsRoot(), counts })
   }
+
+  if (sub.startsWith('/assets/pose-db/')) return await handlePoseDbRoute(req, res, sub)
 
   if (sub === '/assets/fetch' && req.method === 'POST') {
     if (!getSettings().allowRemoteImageFetch) throw httpError(403, '当前配置禁用了网络图片抓取')

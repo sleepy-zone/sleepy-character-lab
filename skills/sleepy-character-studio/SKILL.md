@@ -20,6 +20,8 @@ The canonical prompt builders and schemas in the plugin repository are `prompts.
 
 The DSH plugin has a top-right **refresh** icon that reloads `library.json` and the asset indexes after an external agent or skill writes to the library.
 
+For external pose references from AI Pose Database, use the MCP workflow in [references/pose-database.md](references/pose-database.md): search, preview, and import a chosen pose as a reference source. Never make the user type poseId, angle, or map; the plugin/skill resolves those from a selection or a generated share code.
+
 ## Resolve the library first
 
 The data root is the plugin's `libraryDir` configuration (default `~/Documents/character-lab`). The DSH plugin stores it in the profile's `cordis.patch.yml` row for `character-lab`; otherwise use the repository's `cordis.patch.yml` default. If the user gives an explicit path, use that.
@@ -53,6 +55,7 @@ Read the exact records in [references/data-model.md](references/data-model.md) b
 | A character card | Use `buildCardPrompt(profile, notes, template, lang)` with template `classic`, `studio`, `lineup`, or `outfit`; pass the character's references to the agent's image-generation/editing tool; save the result and update `card`. |
 | Asset library ingest | Analyze references with `buildAssetAnalysisPrompt(lang)` into the shape in `assets.schema.json`, then generate the selected type with `buildAssetImagePrompt(type, asset, lang)`; write the asset entry and indexes. |
 | A character render | Use `buildRenderPrompt({...})` with the identity reference (latest card, else primary reference), selected assets, profile, notes, and language; generate one image and add a render record. |
+| An external pose reference | See [references/pose-database.md](references/pose-database.md): use the pose database MCP to search/choose a pose, get its mannequin image as a source reference, then run the normal pose asset workflow. Apply a generated share code automatically; do not ask the user to fill PoseRef fields. |
 | Inspect/delete records or images | Follow the data model; remove only the requested record and unreferenced files; keep the aggregate index in sync. |
 
 ## Tool contract

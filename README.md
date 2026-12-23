@@ -38,7 +38,8 @@ A 3:4 render composed from a character card, outfit, pose, and scene notes. The 
 - **Character cards**: manage a character list; two-step creation (reference images → profile + generate); multiple reference images of the same character; Codex profile autofill with region-aware names that avoid existing names; four card templates with hover layout previews.
 - **Asset library**: parse hair, outfit, shoe, and pose from multiple reference images of the same character; the first image is the primary pose reference; generate white-background assets and store them with JSON indexes; outfits include shoes by default, and a selected shoe can replace the outfit's shoes.
 - **Character renders**: start from a character card or an uploaded image, combine hair / outfit / shoe / pose assets with scene notes, and generate a 3:4 single-character image. Selected asset images are attached as image references, not just text. Recent renders are kept.
-- **Local-first**: no telemetry, no author-hosted server. Generated images and metadata stay in your local library; the only network calls are made by your local Codex CLI.
+- **Local-first**: no telemetry, no author-hosted server. Generated images and metadata stay in your local library; generation uses your local Codex CLI.
+  The optional **External pose library** panel connects to AI Pose Database's MCP server after a one-time token paste, lets you search and preview poses, and imports a chosen pose as a pose reference. The user does not need to type pose IDs or fields; share codes are generated automatically.
 - **Bilingual UI**: follows the DSH Language setting (`Settings → General → Language`). Chinese and English are supported and switch live; other DSH languages fall back to English. Generation prompts and analysis output follow the same language; user-entered content is not translated.
 - **Persistent workspace**: current tab, character, editor step, asset drafts, render selections, and in-flight generations survive switching to another DSH main panel or session; returning to the studio restores them. A full page reload or DSH restart resets this in-memory workspace state.
   The top-right refresh button reloads `library.json` and the asset indexes from disk, so changes written by external agents/skills appear without switching panels.
@@ -160,6 +161,7 @@ Use a clean test library while developing; do not run generation against real ch
 
 - No telemetry and no author-hosted data collection.
 - Prompts and reference images are sent to your local Codex CLI and its model service when you generate.
+- The optional External pose library sends search/get requests to AI Pose Database's MCP server; the MCP token is stored in this browser's local storage and sent only to that configured endpoint.
 - No API key is stored; generation uses your local Codex login.
 - Adult characters only; no nudity, sexualization, or explicit content.
 - Only use reference images you have the right to use.

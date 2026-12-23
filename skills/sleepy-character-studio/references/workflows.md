@@ -41,6 +41,13 @@ This task is text/vision only — no image generation is needed.
 5. If there was a previous card, only delete its image file if no other character/render still references it. Do not delete unrelated references.
 6. Report the card image id/path and template.
 
+## 3b. External pose reference (AI Pose Database)
+
+- If the user asks to reuse poses from the pose database and the agent has MCP access, search with `search_poses`, show a shortlist, then `get_pose` for the chosen item. Use `map: "mannequin"` and `angle: "front"` by default (fall back to an available value). No poseId/angle/map input is required from the user.
+- Download only the chosen image into `library/_sources/ref_<...>.<ext>` and treat it as a pose reference source; continue with the normal pose analysis and generation workflow below. The image URL is short-lived; call `get_pose` again if it has expired.
+- Or accept a generated share code such as `ai-pose-database:<poseId>?angle=front&map=mannequin` and resolve it internally. A screenshot/local image also works as a generic pose reference when no MCP is available.
+- See [pose-database.md](pose-database.md) for the connection, tool and sharing details.
+
 ## 4. Analyze the asset library (hair / outfit / shoe / pose)
 
 1. Copy each selected reference into `<libraryDir>/library/_sources/ref_<timestamp>_<random>.<ext>` (keep originals; for remote images fetch only if `allowRemoteImageFetch`). These are the analysis sources; they stay available for the generation step.
