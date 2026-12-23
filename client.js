@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.15.1'
+    const CLIENT_VERSION = '2.15.2'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -1360,22 +1360,17 @@ window.__ModuleLoader__.load({
         .scl-panel-head .scl-actions { gap: 5px; }
         .scl-root .scl-generate-inline { padding-inline: 9px; }
 
-      .scl-pose-db { display: grid; gap: 14px; }
-      .scl-pose-db-connect { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; margin-top: 12px; }
-      .scl-pose-db-search { display: grid; grid-template-columns: minmax(0,1fr) minmax(120px, 160px) auto; gap: 8px; align-items: end; }
-      .scl-pose-db-share { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; margin-top: 10px; }
+      }
+
       .scl-pose-db-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap: 8px; margin-top: 12px; max-height: 320px; overflow: auto; }
-      .scl-root .scl-pose-db-card { display: grid; gap: 3px; text-align: left; padding: 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); cursor: pointer; }
-      .scl-root .scl-pose-db-card:hover { border-color: var(--edge); background: var(--tint); }
+      .scl-root .scl-pose-db-card { display: grid; gap: 3px; text-align: left; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
+      .scl-root .scl-pose-db-card:hover { border-color: var(--edge); }
       .scl-pose-db-card small { color: var(--quiet); overflow-wrap: anywhere; }
       .scl-pose-db-preview { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0,1fr); gap: 16px; align-items: start; margin-top: 12px; }
       .scl-pose-db-preview img { width: 100%; max-height: 380px; object-fit: contain; background: var(--soft); border-radius: 10px; }
       .scl-pose-db-meta { display: grid; gap: 10px; min-width: 0; }
-      .scl-pose-db-selectors { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
-      .scl-root .scl-pose-db select { height: 36px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
       @container studio (max-width: 660px) {
         .scl-pose-db-preview { grid-template-columns: 1fr; }
-        .scl-pose-db-search, .scl-pose-db-connect, .scl-pose-db-share { grid-template-columns: 1fr; }
       }
     `
 
@@ -1951,7 +1946,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function SearchBox({ value, onChange, placeholder }) {
+    function SearchBox({ value, onChange, placeholder, onEnter }) {
       const input = useRef(null)
       const clear = () => {
         onChange('')
@@ -1966,6 +1961,10 @@ window.__ModuleLoader__.load({
             if (e.key === 'Escape' && value && !e.nativeEvent.isComposing) {
               e.stopPropagation()
               clear()
+            }
+            if (e.key === 'Enter' && onEnter && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              onEnter()
             }
           },
         }),
@@ -2322,27 +2321,34 @@ window.__ModuleLoader__.load({
       const angleOptions = poseDb.selected?.angles?.length ? poseDb.selected.angles : [poseDb.angle]
       const mapOptions = poseDb.selected?.maps?.length ? poseDb.selected.maps : [poseDb.map]
 
-      return h('div', { className: 'scl-pose-db' },
+      const categoryOptions = [
+        ['', '全部分类', (poseDb.categories || []).reduce((sum, category) => sum + (Number(category.poses) || 0), 0)],
+        ...(poseDb.categories || []).map((category) => [category.id, categoryLabel(category), Number(category.poses) || 0]),
+      ]
+
+      return h('div', { className: 'scl-col' },
         h('section', { className: 'scl-panel' },
           h('div', { className: 'scl-panel-head' },
             h('div', null,
               h('h2', null, '外部姿势库'),
               h('p', null, '从 AI Pose Database 搜索并导入姿势参考。不需要填写 poseId、angle 或 map。'),
             ),
-            h('a', {
-              className: 'scl-btn', href: POSE_DB_MCP_PAGE, target: '_blank', rel: 'noopener noreferrer',
+            h(Btn, {
+              onClick: () => window.open(POSE_DB_MCP_PAGE, '_blank', 'noopener,noreferrer'),
             }, '打开姿势库 MCP 页面'),
           ),
-          h('div', { className: 'scl-pose-db-connect' },
-            h('label', { className: 'scl-field' },
-              h('span', null, 'MCP token'),
+          h('div', { className: 'scl-field' },
+            h('span', null, 'MCP token'),
+            h('div', { className: 'scl-url-row', style: { marginTop: 0 } },
               h('input', {
+                className: 'scl-url-input', 'aria-label': 'MCP token',
                 type: 'password', value: poseDb.token, placeholder: '粘贴 MCP token 的值（不要带 Bearer）',
                 autoComplete: 'off', spellCheck: false,
                 onChange: (e) => update({ token: e.target.value }),
+                onKeyDown: (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) connect() },
               }),
+              h(Btn, { onClick: connect, disabled: poseDb.loadingCategories }, poseDb.loadingCategories ? '连接中…' : '连接'),
             ),
-            h(Btn, { primary: true, onClick: connect, disabled: poseDb.loadingCategories }, poseDb.loadingCategories ? '连接中…' : '连接'),
           ),
           h('p', { className: 'scl-hint' }, poseDb.categoriesLoaded
             ? '已连接姿势库。搜索姿势，点一个结果查看预览，再导入为姿势参考。'
@@ -2350,34 +2356,31 @@ window.__ModuleLoader__.load({
         ),
         poseDb.error ? h('p', { className: 'scl-error' }, poseDb.error) : null,
         h('section', { className: 'scl-panel' },
-          h('div', { className: 'scl-pose-db-search' },
-            h('label', { className: 'scl-field' },
-              h('span', null, '搜索'),
-              h('input', {
-                value: poseDb.query, placeholder: '姿势名称、标签或 prompt', spellCheck: false,
-                onChange: (e) => update({ query: e.target.value }),
-                onKeyDown: (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) search() },
+          h('div', { className: 'scl-list-toolbar' },
+            h(FilterBar, {
+              label: '姿势分类', value: poseDb.category,
+              onChange: (category) => update({ category }),
+              options: categoryOptions,
+            }),
+            h('div', { className: 'scl-actions' },
+              h(SearchBox, {
+                value: poseDb.query, onChange: (query) => update({ query }),
+                placeholder: '姿势名称、标签或 prompt', onEnter: search,
               }),
+              h(Btn, { icon: 'search', onClick: search, disabled: poseDb.searching }, poseDb.searching ? '搜索中…' : '搜索姿势'),
             ),
-            h('label', { className: 'scl-field' },
-              h('span', null, '分类'),
-              h('select', { value: poseDb.category, onChange: (e) => update({ category: e.target.value }) },
-                h('option', { value: '' }, '全部分类'),
-                ...(poseDb.categories || []).map((category) => h('option', { key: category.id, value: category.id }, categoryLabel(category))),
-              ),
-            ),
-            h(Btn, { primary: true, icon: 'search', onClick: search, disabled: poseDb.searching }, poseDb.searching ? '搜索中…' : '搜索姿势'),
           ),
-          h('div', { className: 'scl-pose-db-share' },
-            h('label', { className: 'scl-field' },
-              h('span', null, '分享码（可选）'),
+          h('div', { className: 'scl-field' },
+            h('span', null, '分享码（可选）'),
+            h('div', { className: 'scl-url-row', style: { marginTop: 0 } },
               h('input', {
+                className: 'scl-url-input', 'aria-label': '姿势分享码',
                 value: poseDb.shareInput, placeholder: 'ai-pose-database:full_single_P015?angle=front&map=mannequin', spellCheck: false,
                 onChange: (e) => update({ shareInput: e.target.value }),
                 onKeyDown: (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) openShare() },
               }),
+              h(Btn, { onClick: openShare, disabled: !poseDb.shareInput.trim() }, '打开分享码'),
             ),
-            h(Btn, { onClick: openShare, disabled: !poseDb.shareInput.trim() }, '打开分享码'),
           ),
           poseDb.results === null && !poseDb.detailLoading
             ? h('p', { className: 'scl-hint' }, '输入关键词搜索，或粘贴别人分享的姿势分享码。')
@@ -2408,17 +2411,25 @@ window.__ModuleLoader__.load({
                       h('strong', null, poseDb.selected.name || '姿势'),
                       h('p', { className: 'scl-hint' }, poseDb.selected.id + ' · ' + (POSE_DB_CATEGORY_LABELS[poseDb.selected.category] || poseDb.selected.category || '')),
                     ),
-                    h('div', { className: 'scl-pose-db-selectors' },
-                      h('label', { className: 'scl-field' },
+                    h('div', { className: 'scl-fields' },
+                      h('div', { className: 'scl-field' },
                         h('span', null, '角度'),
-                        h('select', { value: poseDb.angle, onChange: (e) => changeAngle(e.target.value) },
-                          ...angleOptions.map((angle) => h('option', { key: angle, value: angle }, POSE_DB_ANGLE_LABELS[angle] || angle)),
+                        h('div', { className: 'scl-chip-row', role: 'group', 'aria-label': '角度' },
+                          ...angleOptions.map((angle) => h('button', {
+                            key: angle, type: 'button', className: 'scl-chip',
+                            'aria-pressed': poseDb.angle === angle,
+                            onClick: () => changeAngle(angle),
+                          }, POSE_DB_ANGLE_LABELS[angle] || angle)),
                         ),
                       ),
-                      h('label', { className: 'scl-field' },
+                      h('div', { className: 'scl-field' },
                         h('span', null, '图片类型'),
-                        h('select', { value: poseDb.map, onChange: (e) => changeMap(e.target.value) },
-                          ...mapOptions.map((map) => h('option', { key: map, value: map }, POSE_DB_MAP_LABELS[map] || map)),
+                        h('div', { className: 'scl-chip-row', role: 'group', 'aria-label': '图片类型' },
+                          ...mapOptions.map((map) => h('button', {
+                            key: map, type: 'button', className: 'scl-chip',
+                            'aria-pressed': poseDb.map === map,
+                            onClick: () => changeMap(map),
+                          }, POSE_DB_MAP_LABELS[map] || map)),
                         ),
                       ),
                     ),
@@ -2434,6 +2445,7 @@ window.__ModuleLoader__.load({
         ),
       )
     }
+
 
     function AssetsPage({ notify, onCount, active, settings = DEFAULT_SETTINGS }) {
       const [data, setData] = useStudioState('assets', 'data', null)
