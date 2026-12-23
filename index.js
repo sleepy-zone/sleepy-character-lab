@@ -1130,13 +1130,17 @@ function parsePoseDbMcpPayload(textValue, contentType) {
 }
 
 function normalizePoseDbToken(value) {
-  let text = String(value || '').trim()
+  let text = String(value || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
   const bearer = /Bearer\s+([A-Za-z0-9._~-]+)/i.exec(text)
-  if (bearer) text = bearer[1]
-  text = text.replace(/^Authorization\s*:\s*/i, '').trim()
-  text = text.replace(/^["']|["']$/g, '')
-  text = text.replace(/\s+/g, '')
-  return text.slice(0, 1000)
+  if (bearer) {
+    text = bearer[1]
+  } else {
+    text = text.replace(/^Authorization\s*:\s*/i, '').trim()
+    text = text.replace(/^["'“”‘’]|["'“”‘’]$/g, '')
+    const candidates = text.match(/[A-Za-z0-9._~-]{20,}/g)
+    if (candidates?.length) text = candidates.sort((a, b) => b.length - a.length)[0]
+  }
+  return text.replace(/\s+/g, '').slice(0, 1000)
 }
 
 async function callPoseDbMcp(tokenValue, toolName, toolArguments = {}) {

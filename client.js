@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.15.2'
+    const CLIENT_VERSION = '2.15.3'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -481,7 +481,8 @@ window.__ModuleLoader__.load({
   "姿势预览": "Pose preview",
   "粘贴 MCP token 的值（不要带 Bearer）": "Paste the MCP token value (without Bearer)",
   "在 AI Pose Database 登录后，从 MCP 页面复制 token 的值（不要带 Bearer 前缀，也不是登录密码），粘贴到这里；只需要连接一次。": "Sign in to AI Pose Database, copy the token value from the MCP page (not the login password, and do not include the Bearer prefix), then paste it here; you only need to connect once.",
-  "MCP token 无效或已过期，请从姿势库 MCP 页面重新复制 token（只复制值，不要带 Bearer）": "The MCP token is invalid or expired. Copy the token value again from the pose library MCP page (value only, no Bearer prefix)."
+  "MCP token 无效或已过期，请从姿势库 MCP 页面重新复制 token（只复制值，不要带 Bearer）": "The MCP token is invalid or expired. Copy the token value again from the pose library MCP page (value only, no Bearer prefix).",
+  "已保存 token；粘贴新 token 可替换": "Token saved; paste a new token to replace it"
 }
 
     Object.assign(EN_TEXT, {
@@ -2142,11 +2143,16 @@ window.__ModuleLoader__.load({
     const POSE_DB_MAP_LABELS = { mannequin: '人台线稿', depth: '深度图', openpose: 'OpenPose', canny: 'Canny 线稿' }
 
     function normalizePoseDbToken(value) {
-      let text = String(value || '').trim()
+      let text = String(value || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
       const bearer = /Bearer\s+([A-Za-z0-9._~-]+)/i.exec(text)
-      if (bearer) text = bearer[1]
-      text = text.replace(/^Authorization\s*:\s*/i, '').trim()
-      text = text.replace(/^["']|["']$/g, '')
+      if (bearer) {
+        text = bearer[1]
+      } else {
+        text = text.replace(/^Authorization\s*:\s*/i, '').trim()
+        text = text.replace(/^["'“”‘’]|["'“”‘’]$/g, '')
+        const candidates = text.match(/[A-Za-z0-9._~-]{20,}/g)
+        if (candidates?.length) text = candidates.sort((a, b) => b.length - a.length)[0]
+      }
       return text.replace(/\s+/g, '').slice(0, 1000)
     }
 
@@ -2163,7 +2169,7 @@ window.__ModuleLoader__.load({
 
     function defaultPoseDbState() {
       return {
-        token: readPoseDbToken(), query: '', category: '', categories: [], categoriesLoaded: false,
+        token: readPoseDbToken(), tokenDraft: '', query: '', category: '', categories: [], categoriesLoaded: false,
         loadingCategories: false, results: null, total: 0, searching: false,
         selected: null, detailLoading: false, angle: 'front', map: 'mannequin',
         importing: false, error: '', shareInput: '',
@@ -2194,7 +2200,11 @@ window.__ModuleLoader__.load({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!response.ok) throw new Error(await readApiError(response, '姿势库请求失败'))
+      if (!response.ok) {
+        const error = new Error(await readApiError(response, '姿势库请求失败'))
+        error.status = response.status
+        throw error
+      }
       return response.json()
     }
 
@@ -2212,6 +2222,11 @@ window.__ModuleLoader__.load({
             categories: Array.isArray(data.categories) ? data.categories : [],
           })
         } catch (error) {
+          if (error?.status === 401) {
+            storePoseDbToken('')
+            update({ loadingCategories: false, token: '', tokenDraft: '', categoriesLoaded: false, error: '' })
+            return
+          }
           update({ loadingCategories: false, error: '连接姿势库失败：' + (error.message || '未知错误') })
         }
       }
@@ -2221,14 +2236,24 @@ window.__ModuleLoader__.load({
       }, [poseDb.token])
 
       const connect = async () => {
-        const token = normalizePoseDbToken(poseDb.token)
+        const raw = (poseDb.tokenDraft || '').trim() ? poseDb.tokenDraft : poseDb.token
+        const token = normalizePoseDbToken(raw)
         if (!token) {
           update({ error: '请先粘贴姿势库 MCP token' })
           return
         }
-        storePoseDbToken(token)
-        update({ token, categories: [], categoriesLoaded: false, results: null, selected: null, error: '' })
-        await loadCategories(token)
+        update({ loadingCategories: true, error: '' })
+        try {
+          const data = await poseDbApi('categories', { token })
+          storePoseDbToken(token)
+          update({
+            token, tokenDraft: '', loadingCategories: false, categoriesLoaded: true,
+            categories: Array.isArray(data.categories) ? data.categories : [],
+            results: null, selected: null, error: '',
+          })
+        } catch (error) {
+          update({ loadingCategories: false, error: '连接姿势库失败：' + (error.message || '未知错误') })
+        }
       }
 
       const search = async () => {
@@ -2342,9 +2367,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scl-url-row', style: { marginTop: 0 } },
               h('input', {
                 className: 'scl-url-input', 'aria-label': 'MCP token',
-                type: 'password', value: poseDb.token, placeholder: '粘贴 MCP token 的值（不要带 Bearer）',
+                type: 'password', value: poseDb.tokenDraft || '',
+                placeholder: poseDb.categoriesLoaded && !poseDb.tokenDraft ? '已保存 token；粘贴新 token 可替换' : '粘贴 MCP token 的值（不要带 Bearer）',
                 autoComplete: 'off', spellCheck: false,
-                onChange: (e) => update({ token: e.target.value }),
+                onFocus: (e) => e.currentTarget.select(),
+                onChange: (e) => update({ tokenDraft: e.target.value }),
                 onKeyDown: (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) connect() },
               }),
               h(Btn, { onClick: connect, disabled: poseDb.loadingCategories }, poseDb.loadingCategories ? '连接中…' : '连接'),
