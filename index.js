@@ -1129,8 +1129,18 @@ function parsePoseDbMcpPayload(textValue, contentType) {
   return JSON.parse(raw)
 }
 
+function normalizePoseDbToken(value) {
+  let text = String(value || '').trim()
+  const bearer = /Bearer\s+([A-Za-z0-9._~-]+)/i.exec(text)
+  if (bearer) text = bearer[1]
+  text = text.replace(/^Authorization\s*:\s*/i, '').trim()
+  text = text.replace(/^["']|["']$/g, '')
+  text = text.replace(/\s+/g, '')
+  return text.slice(0, 1000)
+}
+
 async function callPoseDbMcp(tokenValue, toolName, toolArguments = {}) {
-  const token = readString(tokenValue, 1000)
+  const token = normalizePoseDbToken(tokenValue)
   if (!token) throw httpError(400, '请先连接姿势库：缺少 MCP token')
   let response
   try {
@@ -1157,7 +1167,10 @@ async function callPoseDbMcp(tokenValue, toolName, toolArguments = {}) {
   if (!response.ok) {
     let detail = ''
     try { detail = JSON.parse(text)?.error?.message || '' } catch {}
-    throw httpError(response.status === 401 ? 401 : 502, '姿势库接口失败' + (detail ? '：' + detail : '（HTTP ' + response.status + '）'))
+    if (response.status === 401) {
+      throw httpError(401, 'MCP token 无效或已过期，请从姿势库 MCP 页面重新复制 token（只复制值，不要带 Bearer）')
+    }
+    throw httpError(502, '姿势库接口失败' + (detail ? '：' + detail : '（HTTP ' + response.status + '）'))
   }
   let envelope
   try {

@@ -80,7 +80,7 @@ SleepyZone Character Studio（角色工坊）在 DeepSeek Harness 里做三件�
 
 ### 外部姿势库
 
-素材库 → 姿势新增「外部姿势库」页签。在 AI Pose Database 登录后，从它的 MCP 页面复制 token，粘贴一次连接；之后可以按关键词/分类搜索姿势，点结果查看预览，选择角度和图片类型，再点「导入为姿势参考」。导入的图片进入普通参考图来源，再走现有姿势解析/生成流程；用户不需要填写 poseId、angle 或 map。
+素材库 → 姿势新增「外部姿势库」页签。在 AI Pose Database 登录后，从它的 MCP 页面复制 MCP token 的值（不要带 `Bearer` 前缀，也不是登录密码），粘贴一次连接；之后可以按关键词/分类搜索姿势，点结果查看预览，选择角度和图片类型，再点「导入为姿势参考」。导入的图片进入普通参考图来源，再走现有姿势解析/生成流程；用户不需要填写 poseId、angle 或 map。
 
 选中的姿势可复制分享码，形式为 `ai-pose-database:<poseId>?angle=front&map=mannequin`；其他人粘贴到同一个页签即可打开预览。MCP token 只保存在当前浏览器本地，不写入分享码或仓库。外部姿势图片 URL 有时效，导入时会重新向姿势库请求。
 

@@ -5,7 +5,7 @@ The pose database has an MCP server for searching and retrieving approved pose r
 - Site: `https://ai-pose-database.pages.dev`
 - MCP setup page (after sign-in): `https://ai-pose-database.pages.dev/mcp`
 - Endpoint shown there: `https://ai-pose-database-mcp.agiaibusi.workers.dev/mcp`
-- The user supplies the MCP token from that setup page. Never ask the user to type poseId/angle/map; resolve and preview poses for them.
+- The user supplies the MCP token value from that setup page (not the login password and without a `Bearer` prefix). Never ask the user to type poseId/angle/map; resolve and preview poses for them.
 
 ## MCP tools
 

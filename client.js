@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback } = React
 
     const NS = 'characterLab'
-    const CLIENT_VERSION = '2.15.0'
+    const CLIENT_VERSION = '2.15.1'
     const PANEL_ID = 'character-lab'
     const API = '/plugin/sleepy-character-lab/api'
     const MAX_REFERENCE_IMAGES = 6
@@ -478,7 +478,10 @@ window.__ModuleLoader__.load({
   "深度图": "Depth map",
   "Canny 线稿": "Canny map",
   "姿势": "Pose",
-  "姿势预览": "Pose preview"
+  "姿势预览": "Pose preview",
+  "粘贴 MCP token 的值（不要带 Bearer）": "Paste the MCP token value (without Bearer)",
+  "在 AI Pose Database 登录后，从 MCP 页面复制 token 的值（不要带 Bearer 前缀，也不是登录密码），粘贴到这里；只需要连接一次。": "Sign in to AI Pose Database, copy the token value from the MCP page (not the login password, and do not include the Bearer prefix), then paste it here; you only need to connect once.",
+  "MCP token 无效或已过期，请从姿势库 MCP 页面重新复制 token（只复制值，不要带 Bearer）": "The MCP token is invalid or expired. Copy the token value again from the pose library MCP page (value only, no Bearer prefix)."
 }
 
     Object.assign(EN_TEXT, {
@@ -2139,6 +2142,15 @@ window.__ModuleLoader__.load({
     const POSE_DB_ANGLE_LABELS = { front: '正面', diag: '斜侧', side: '侧面', high: '俯视', low: '仰视' }
     const POSE_DB_MAP_LABELS = { mannequin: '人台线稿', depth: '深度图', openpose: 'OpenPose', canny: 'Canny 线稿' }
 
+    function normalizePoseDbToken(value) {
+      let text = String(value || '').trim()
+      const bearer = /Bearer\s+([A-Za-z0-9._~-]+)/i.exec(text)
+      if (bearer) text = bearer[1]
+      text = text.replace(/^Authorization\s*:\s*/i, '').trim()
+      text = text.replace(/^["']|["']$/g, '')
+      return text.replace(/\s+/g, '').slice(0, 1000)
+    }
+
     function readPoseDbToken() {
       try { return window.localStorage.getItem(POSE_DB_TOKEN_KEY) || '' } catch { return '' }
     }
@@ -2210,7 +2222,7 @@ window.__ModuleLoader__.load({
       }, [poseDb.token])
 
       const connect = async () => {
-        const token = poseDb.token.trim()
+        const token = normalizePoseDbToken(poseDb.token)
         if (!token) {
           update({ error: '请先粘贴姿势库 MCP token' })
           return
@@ -2241,13 +2253,14 @@ window.__ModuleLoader__.load({
       }
 
       const openPose = async (id, angle, map) => {
-        if (!poseDb.token.trim()) {
+        const token = normalizePoseDbToken(poseDb.token)
+        if (!token) {
           update({ error: '请先粘贴姿势库 MCP token' })
           return
         }
-        update({ detailLoading: true, selected: null, angle, map, error: '' })
+        update({ token, detailLoading: true, selected: null, angle, map, error: '' })
         try {
-          const data = await poseDbApi('get', { token: poseDb.token, id, angle, map })
+          const data = await poseDbApi('get', { token, id, angle, map })
           update({ detailLoading: false, selected: data, angle: data.angle || angle, map: data.map || map })
         } catch (error) {
           update({ detailLoading: false, error: '读取姿势失败：' + (error.message || '未知错误') })
@@ -2288,7 +2301,7 @@ window.__ModuleLoader__.load({
         update({ importing: true, error: '' })
         try {
           const result = await poseDbApi('import', {
-            token: poseDb.token,
+            token: normalizePoseDbToken(poseDb.token),
             id: poseDb.selected.id,
             angle: poseDb.angle,
             map: poseDb.map,
@@ -2324,7 +2337,7 @@ window.__ModuleLoader__.load({
             h('label', { className: 'scl-field' },
               h('span', null, 'MCP token'),
               h('input', {
-                type: 'password', value: poseDb.token, placeholder: '粘贴 MCP token',
+                type: 'password', value: poseDb.token, placeholder: '粘贴 MCP token 的值（不要带 Bearer）',
                 autoComplete: 'off', spellCheck: false,
                 onChange: (e) => update({ token: e.target.value }),
               }),
@@ -2333,7 +2346,7 @@ window.__ModuleLoader__.load({
           ),
           h('p', { className: 'scl-hint' }, poseDb.categoriesLoaded
             ? '已连接姿势库。搜索姿势，点一个结果查看预览，再导入为姿势参考。'
-            : '在 AI Pose Database 登录后，从 MCP 页面复制 token，粘贴到这里；只需要连接一次。'),
+            : '在 AI Pose Database 登录后，从 MCP 页面复制 token 的值（不要带 Bearer 前缀，也不是登录密码），粘贴到这里；只需要连接一次。'),
         ),
         poseDb.error ? h('p', { className: 'scl-error' }, poseDb.error) : null,
         h('section', { className: 'scl-panel' },
