@@ -1,6 +1,6 @@
 # V1.1 · 用 16 个视角保留人物造型
 
-[返回调研总览](../README.md) · [下载双版交互 Demo](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html) · [查看旋转动图](../demo/orbit.gif)
+[返回调研总览](../README.md) · [下载双版交互 Demo（ZIP）](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [查看旋转动图](../demo/orbit.gif)
 
 公开 Demo 右上角选择「V1.1 · 16 帧」。以下记录原版静态图查看器的实现。原图对照和高清面部叠加仅在本地原版提供。
 

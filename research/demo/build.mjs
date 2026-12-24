@@ -61,3 +61,8 @@ const filter='[0:v]settb=1/48,setpts=N*24,fps=12,tpad=stop_mode=clone:stop_durat
   '[1:v]fps=12,scale=162:390[b];[a][b]hstack=shortest=1,setsar=1,split[p][q];'+
   '[p]palettegen=stats_mode=diff[pal];[q][pal]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle'
 ff(...raw[0],...raw[1],'-filter_complex',filter,'-frames:v','96','-loop','0',here+'orbit.gif')
+
+// GitHub serves raw HTML as text/plain. Create a fresh, single-entry ZIP
+// in memory so an older archive can never contribute additional files.
+const zip=execFileSync('zip',['-q','-X','-9','-','Ivory-360.html'],{cwd:here,maxBuffer:8*1024*1024})
+fs.writeFileSync(here+'Ivory-360.zip',zip)

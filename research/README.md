@@ -1,10 +1,10 @@
 # Ivory 360° 角色展示调研
 
-**[下载交互 Demo](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html)** · [V1.1 实现记录](ivory-360-v1.1/README.md) · [V4-A.6 实现记录](ivory-360-v4a/README.md)
+**[下载交互 Demo（ZIP）](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip)** · [V1.1 实现记录](ivory-360-v1.1/README.md) · [V4-A.6 实现记录](ivory-360-v4a/README.md)
 
-把 [Ivory-360.html](demo/Ivory-360.html) 保存到本机，用支持 H.264 的浏览器打开。这个约 2.5 MB 的单文件包含两种展示方式，可离线使用。GitHub 文件页只展示文件信息，如未开始下载，可点击文件页右上角的 **Download raw file**。
+解压后，用支持 H.264 的浏览器打开 `Ivory-360.html`。这个约 2.5 MB 的单文件包含两种展示方式，可离线使用。已克隆仓库的读者可直接打开 [research/demo/Ivory-360.html](demo/Ivory-360.html)。
 
-[![同一人物的环绕展示，左侧为 16 个定点，右侧为连续旋转](demo/orbit.gif)](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html)
+[![同一人物的环绕展示，左侧为 16 个定点，右侧为连续旋转](demo/orbit.gif)](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip)
 
 *左为 V1.1，右为 V4-A.6。为方便比较，动图将两者统一到 8 秒一圈，以 12 fps 播放。交互版使用各自的播放速度。*
 
@@ -31,6 +31,6 @@
 
 公开版在[同一播放器](demo/viewer.js)中播放两段无声视频。V1.1 采用校准后的 16 个定点，V4-A.6 采用 384 帧最终序列，均按 400 × 960 输出。它保留旋转、缩放、定位和版本切换。原图对照、正面高清叠加和内部 A.5 对照仅存在于实验原版。
 
-[打包脚本](demo/build.mjs) 只读取渲染后的 RGB 帧、界面模板、样式和播放器代码。完成 V4 本地构建后，可在 `research/` 运行 `node demo/build.mjs` 重新打包公开网页和对照动图。直接观看无需运行任何脚本。
+[打包脚本](demo/build.mjs) 只读取渲染后的 RGB 帧、界面模板、样式和播放器代码。完成 V4 本地构建后，可在 `research/` 运行 `node demo/build.mjs` 重新生成公开网页、单文件 ZIP 和对照动图，需要 FFmpeg 和 zip。直接观看无需运行任何脚本。
 
 原始照片、生成图、模型、内部网页、缓存和个人备份均未提交。两份实现记录中的 `local/` 路径及[内部成品校验清单](checksums.sha256)供持有实验素材的开发者复查。仅克隆仓库即可打开公开 Demo，复现实验原版还需要自行准备相应的输入素材和模型。

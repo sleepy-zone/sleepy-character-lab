@@ -1,6 +1,6 @@
 # V4-A.6 · 从 16 个定点到 384 帧连续旋转
 
-[返回调研总览](../README.md) · [下载双版交互 Demo](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html) · [查看旋转动图](../demo/orbit.gif)
+[返回调研总览](../README.md) · [下载双版交互 Demo（ZIP）](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [查看旋转动图](../demo/orbit.gif)
 
 公开 Demo 默认展示 V4-A.6，可切换到 V1.1。以下记录本地原版的实现与验收。原图和 A.5 对照资料仅在本地原版提供。
 

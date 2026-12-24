@@ -35,9 +35,9 @@ SleepyZone Character Studio（角色工坊）是运行在 DeepSeek Harness 侧�
 
 ### 360° 角色展示
 
-[下载交互 Demo](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html) · [查看旋转动图与调研记录](research/README.md)
+[下载交互 Demo（ZIP）](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [查看旋转动图与调研记录](research/README.md)
 
-用浏览器打开下载的 HTML，横向拖动旋转，右上角切换 16 个定点和 384 帧连续旋转，也可以放大查看脸部和鞋履。演示可离线运行，无需安装角色工坊。
+解压后，用浏览器打开 `Ivory-360.html`，横向拖动旋转，右上角切换 16 个定点和 384 帧连续旋转，也可以放大查看脸部和鞋履。演示可离线运行，无需安装角色工坊。
 
 ## 功能
 
