@@ -33,6 +33,12 @@ Parse multiple reference images of one character, review the four extracted asse
 
 A 3:4 render composed from a character card, outfit, pose, and scene notes. The character card (or uploaded image) and every selected asset image are attached as references; asset references guide design details without being treated as a second person. The demo character is synthetic and generated locally with Codex.
 
+### 360° character demo
+
+[Download the interactive demo](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html) · [Watch the comparison and read the research notes](research/README.md)
+
+Open the downloaded HTML in a browser and drag to rotate. Switch between 16 poses and a 384-frame orbit, or zoom in to inspect the face and shoes. This standalone study runs offline and requires no plugin installation.
+
 ## Features
 
 - **Character cards**: manage a character list; two-step creation (reference images → profile + generate); multiple reference images of the same character; Codex profile autofill with region-aware names that avoid existing names; four card templates with hover layout previews.

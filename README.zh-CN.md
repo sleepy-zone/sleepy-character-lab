@@ -33,6 +33,12 @@ SleepyZone Character Studio（角色工坊）是运行在 DeepSeek Harness 侧�
 
 用角色卡、服装、姿势和场景文字组合出的 3:4 角色图。角色卡（或上传图）和每个选中的素材图都会作为参考图发送；素材图只提供设计细节，不会被当成第二个人。示例角色是 Codex 本地生成的合成演示角色。
 
+### 360° 角色展示
+
+[下载交互 Demo](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.html) · [查看旋转动图与调研记录](research/README.md)
+
+用浏览器打开下载的 HTML，横向拖动旋转，右上角切换 16 个定点和 384 帧连续旋转，也可以放大查看脸部和鞋履。演示可离线运行，无需安装角色工坊。
+
 ## 功能
 
 - **角色卡**：管理角色列表；两步创建（参考图 → 基本信息 + 生成）；同一角色可放多张参考图；Codex 补全资料，姓名按地区文化生成并避开已有角色名；四种卡面模板，带悬停版式示意。
