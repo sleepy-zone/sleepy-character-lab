@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build just the final offline demo and its diagnostics from the V1.1 plates.
+# Build just the final offline demo and its diagnostics from the local source plates.
 set -eu
 cd "$(dirname "$0")"
 python="${PYTHON:-local/venv/bin/python}"

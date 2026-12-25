@@ -35,9 +35,9 @@ A 3:4 render composed from a character card, outfit, pose, and scene notes. The 
 
 ### 360° character demo
 
-[Download the interactive demo (ZIP)](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [Watch the comparison and read the research notes](research/README.md)
+[Download the V4-A.6 demo (ZIP)](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [Preview the orbit and read the research notes](research/README.md)
 
-Unzip the download, open `Ivory-360.html` in a browser and drag to rotate. Switch between 16 poses and a 384-frame orbit, or zoom in to inspect the face and shoes. This standalone study runs offline and requires no plugin installation.
+Unzip the download and open `Ivory-360.html` in a browser. Drag to rotate, or play the 384-frame orbit at full, half or quarter speed. Zoom in to inspect the face and shoes. The demo runs offline without installing the plugin.
 
 ## Features
 

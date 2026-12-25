@@ -1,12 +1,12 @@
 # V4-A.6 · 从 16 个定点到 384 帧连续旋转
 
-[返回调研总览](../README.md) · [下载双版交互 Demo（ZIP）](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [查看旋转动图](../demo/orbit.gif)
+[返回调研总览](../README.md) · [下载 V4-A.6 交互 Demo（ZIP）](https://github.com/sleepy-zone/sleepy-character-lab/raw/refs/heads/main/research/demo/Ivory-360.zip) · [查看旋转动图](../demo/orbit.gif)
 
-公开 Demo 默认展示 V4-A.6，可切换到 V1.1。以下记录本地原版的实现与验收。原图和 A.5 对照资料仅在本地原版提供。
+公开 Demo 只展示 V4-A.6。[打包脚本](../demo/build.mjs) 直接嵌入 `local/Ivory-V4-A.6.mp4`，并从第 0 帧和第 192 帧提取正面与背面静帧，供暂停和切换视角时使用。原图和 A.5 对照资料仅在本地实验版提供。
 
-**要验证的问题**是如何在保留 [V1.1](../ivory-360-v1.1/README.md) 正面身份和交叉站姿的同时，减轻转动时的重影、鞋履穿插与上下起伏。最终采用离线视频补帧、局部遮挡合成和逐角度校准。网页播放预先计算好的画面，拖动时不需要模型或视频服务。
+这次实验希望在保留正面相貌和交叉站姿的同时，减轻转动时的重影、鞋履穿插与上下起伏。最终采用离线视频补帧、局部遮挡合成和逐角度校准。网页播放预先计算好的画面，拖动时不需要模型或视频服务。
 
-成品为 400 × 960 的水平环绕序列。384 帧构成一圈，每步标称 0.9375°，自动播放每秒 48 帧。网页另有放大正面使用的原图细节和内置 A.5 对照帧。整个方案没有训练三维模型，也不支持自由移动相机。
+成品为 400 × 960 的水平环绕序列。384 帧构成一圈，每步标称 0.9375°，自动播放每秒 48 帧。整个方案没有训练三维模型，也不支持自由移动相机。
 
 ## 如何检查实验原版
 
@@ -23,7 +23,7 @@
 
 ### 1. 将参考图和多视角图校准为 16 个定点
 
-[inputs.mjs](inputs.mjs) 直接读取相邻 V1.1 目录中的原始参考、五张白底图和 [bounds.json](../ivory-360-v1.1/bounds.json)。沿用 V1.1 的帧序、中线与裙摆参数，把透视换算和双线性采样提前完成。每张输出为白底 400 × 960 RGB，发顶到鞋底约 900 像素。正面椭圆选区使用原照片，其他视角由多视角图提供。
+[inputs.mjs](inputs.mjs) 从 `local/source/` 读取原始参考和五张白底图，结合 [bounds.json](bounds.json) 中的边界与脚本中的帧序、中线和裙摆参数，提前完成透视换算和双线性采样。每张输出为白底 400 × 960 RGB，发顶到鞋底约 900 像素。正面椭圆选区使用原照片，其他视角由多视角图提供。
 
 ### 2. 先建立一条可检查的 192 帧回环
 
@@ -60,7 +60,7 @@
 
 公开 Demo 只需浏览器。以下步骤仅用于重建实验原版，原始人物素材和模型未随仓库发布。
 
-1. 保持两个目录相邻，准备 V1.1 的 `viewer.tpl`、`bounds.json`、`local/reference.png` 与 `local/strips/{f,a,b,c,d}.png`。无需 V1.1 打包后的网页。
+1. 准备 `local/source/reference.png` 与 `local/source/strips/{f,a,b,c,d}.png`。本目录已包含 [viewer.tpl](viewer.tpl) 和 [bounds.json](bounds.json)。
 2. 本次使用 Node.js 24.14.0、FFmpeg 和 ffprobe 8.1.1、Python 3.12.14、NumPy 2.5.5、ONNX Runtime 1.32.0。脚本默认使用 `local/venv/bin/python`，也可以用环境变量 `PYTHON` 指定解释器的完整路径。
 3. 将 [RIFE 4.25 lite ONNX 导出](https://huggingface.co/t9749/rife-4.25-lite-onnx/tree/8d1488a82e19fd2f2ca5b3ee1d1bfacd6787b9df) 中的 `rife_v425lite.onnx` 放在 `local/model.onnx`。脚本核对固定 SHA-256。权重来源和使用条件见模型卡及 [Practical-RIFE](https://github.com/hzwer/Practical-RIFE)。推理阶段只使用本地文件。
 
@@ -81,7 +81,7 @@ node compare46.mjs
 
 ## 验收结果与边界
 
-在空的构建目录中，使用上述工具、V1.1 源素材和本地模型重跑了完整脚本。16 个定点、384 张 RGB 画面、384 张网页 JPEG、最终 HTML、全身 MP4 和两份对照资料均与验收版逐字节一致。
+初次验收时在空的构建目录中重跑了完整脚本。16 个定点、384 张 RGB 画面、384 张网页 JPEG、实验版 HTML、全身 MP4 和两份对照资料均与验收版逐字节一致。定稿时重新生成了 16 个定点，并用已验收的 RGB 帧重新打包，实验版 HTML、MP4 和两份对照资料均与原版一致。
 
 | 400 × 960 的未压缩 RGB 测量 | A.5 对照 | A.6 成品 |
 | --- | ---: | ---: |

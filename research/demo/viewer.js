@@ -1,11 +1,30 @@
-// Standalone public viewer. The two video tracks contain rendered frames only.
 const $=s=>document.querySelector(s)
 const stage=$('#stage'),shot=$('#shot'),seek=$('#seek')
-const clips=[...shot.querySelectorAll('video')]
-const buttons=[$('#first'),$('#fine')]
+const clip=shot.querySelector('video'),stills=shot.querySelectorAll('img[data-frame]'),count=384
+const views=[$('#face'),$('#shoe'),$('#back')]
 const wrap=(x,n)=>(x%n+n)%n,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-let clip=clips[1],count=384,angle=0,z=1,focus=.5,drag=null,timer=0
+let angle=0,frame=0,z=1,focus=.5,drag=null,timer=0,fitShoes=false
+function syncView(){
+  let active=''
+  if(z>1&&focus<.32)active='face'
+  else if(z>1&&focus>.68)active='shoe'
+  else if(z===1&&frame===count/2)active='back'
+  for(const button of views){
+    const selected=button.id===active
+    if(button.getAttribute('aria-pressed')===String(selected))continue
+    button.classList.toggle('on',selected)
+    button.setAttribute('aria-pressed',String(selected))
+  }
+  let still=false
+  for(const image of stills){
+    const visible=clip.paused&&frame===Number(image.dataset.frame)&&image.naturalWidth>0
+    if(image.hidden===visible)image.hidden=!visible
+    if(visible)still=true
+  }
+  shot.classList.toggle('still',still)
+}
 function update(i){
+  frame=i
   const a=360*i/count,r=a*Math.PI/180
   $('#deg').textContent=Number(a.toFixed(1))+'°'
   const name=['正面','斜前方','侧面','斜后方','背面','斜后方','侧面','斜前方'][Math.round(a/45)%8]
@@ -13,7 +32,7 @@ function update(i){
   $('#needle').setAttribute('transform','rotate('+a+' 22 22)')
   $('#dot').setAttribute('cx',300-298*Math.sin(r))
   $('#dot').setAttribute('cy',43+42*Math.cos(r))
-  $('#back').classList.toggle('on',i===count/2)
+  syncView()
   seek.value=i
   seek.setAttribute('aria-valuetext',a.toFixed(1)+'°')
   seek.style.setProperty('--progress',i/(count-1)*100+'%')
@@ -25,19 +44,22 @@ function show(a){
   update(i)
 }
 function zoom(value,center=focus){
+  fitShoes=false
   z=clamp(value,1,3.5)
-  focus=z===1?.5:clamp(center,.5/z,1-.5/z)
+  // Focus is a normalized image row. Translate relative to the same
+  // centre used by CSS scaling, with room for the top and bottom controls.
+  focus=z===1?.5:clamp(center,.4/z,1-.38/z)
   shot.style.transform='translate(-50%,'+(-100*(focus-.5)*z)+'%) scale('+z+')'
   $('#pct').textContent=Math.round(z*100)+'%'
   $('#minus').disabled=z===1
   $('#plus').disabled=z===3.5
   $('#app').classList.toggle('closeup',z>1.2)
-  $('#face').classList.toggle('on',z>2&&focus<.32)
-  $('#shoe').classList.toggle('on',z>2&&focus>.68)
+  syncView()
 }
 function playback(){
   cancelAnimationFrame(timer)
   const active=!clip.paused
+  syncView()
   $('#play span').textContent=active?'暂停旋转':'自动旋转'
   $('#play').setAttribute('aria-pressed',String(active))
   $('#play path').setAttribute('d',active?'M4 3h4v14H4ZM12 3h4v14h-4Z':'M5 3Q5 1 7 2L18 9Q19 10 18 11L7 18Q5 19 5 17Z')
@@ -58,30 +80,28 @@ function play(on){
   playback()
 }
 function go(a,scale=1,y=.5){play(false);zoom(scale,y);show(a)}
-for(const [i,video] of clips.entries()){
-  video.muted=true
-  video.onloadedmetadata=()=>{if(video===clip&&clip.paused)show(angle)}
-  video.onpause=video.onplay=()=>{if(video===clip)playback()}
-  video.onerror=()=>{if(video===clip)$('#side').textContent='视频加载失败'}
-  buttons[i].onclick=()=>{
-    if(video===clip)return
-    const resume=!clip.paused
-    play(false)
-    clip.hidden=true
-    clip=video
-    count=i?384:16
-    seek.max=count-1
-    buttons.forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)))
-    show(angle)
-    clip.hidden=false
-    if(resume)play(true)
-  }
+clip.muted=true
+for(const image of stills)image.onload=syncView
+clip.onloadedmetadata=()=>{if(clip.paused)show(angle)}
+clip.onpause=clip.onplay=playback
+clip.onerror=()=>{ $('#side').textContent='视频加载失败' }
+const rates=document.querySelectorAll('[data-rate]')
+function setSpeed(rate){
+  clip.playbackRate=rate
+  for(const button of rates)button.setAttribute('aria-pressed',String(+button.dataset.rate===rate))
 }
+for(const button of rates)button.onclick=()=>setSpeed(+button.dataset.rate)
 $('#play').onclick=()=>play(clip.paused)
-$('#reset').onclick=()=>go(0)
+$('#reset').onclick=()=>{setSpeed(1);go(0)}
 $('#back').onclick=()=>go(180)
-$('#face').onclick=()=>go(0,3.4,.15)
-$('#shoe').onclick=()=>go(angle,Math.min(3.45,1.1+innerWidth/innerHeight*3.2),.94)
+$('#face').onclick=()=>go(0,3.4,.12)
+function frameShoes(){
+  // Include both toes at their widest separation in the side view.
+  zoom(Math.min(3.45,stage.clientWidth/(shot.offsetHeight*.29)),.92)
+  fitShoes=true
+}
+$('#shoe').onclick=()=>{play(false);frameShoes()}
+new ResizeObserver(()=>{if(fitShoes)frameShoes()}).observe(stage)
 $('#minus').onclick=()=>zoom(z-.25)
 $('#plus').onclick=()=>zoom(z+.25)
 $('#pct').onclick=()=>zoom(1)
@@ -119,7 +139,7 @@ document.onkeydown=e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     play(false)
     show((Math.round(angle*count/360)+(e.key==='ArrowLeft'?-1:1))*360/count)
-  }else if(e.key==='Home')go(0)
+  }else if(e.key==='Home')$('#reset').click()
   else if(e.key===' '&&e.target.tagName!=='BUTTON')play(clip.paused)
   else if(['+','=','-'].includes(e.key))zoom(z+(e.key==='-'?-.25:.25))
   else return

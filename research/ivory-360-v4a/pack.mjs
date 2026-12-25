@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 const base = fileURLToPath(new URL('./',import.meta.url))
 const root = base+'local/'
-const v1 = base+'../ivory-360-v1.1/'
+const source = root+'source/'
 const fromVideo = process.argv.indexOf('--video')
 const video = fromVideo>0
 const fine = process.argv.includes('--fine')
@@ -74,13 +74,13 @@ if(fine){
   for(let i=0;i<count;i+=stable?count:12)if(original[i]!==frames[i])throw Error('Anchor differs '+i)
 }
 if(layered&&!fine)original=original.map((v,i)=>v===frames[i]?null:v)
-const manifest={width,height,video,frames,original,prior,layered,side,toe,stable,fine,version,studio:video?null:base64(v1+'local/strips/f.png')}
-let shell=read(v1+'viewer.tpl').split('<script>')[0]
+const manifest={width,height,video,frames,original,prior,layered,side,toe,stable,fine,version,studio:video?null:base64(source+'strips/f.png')}
+let shell=read(base+'viewer.tpl')
 function replace(a,b){
-  if(!shell.includes(a))throw Error('Unexpected V1.1 template '+a)
+  if(!shell.includes(a))throw Error('Unexpected viewer template '+a)
   shell=shell.replace(a,()=>b)
 }
-replace('360° 角色预览 · 1.1',version+' · 360°')
+replace('@@TITLE@@',version+' · 360°')
 replace('360° 角色预览',refined?version+'  /  '+count+' 帧':'V4-A  /  '+(video?'视频序列':'补帧试验'))
 replace('LOOK 01','ORBIT STUDY  /  04')
 replace('<nav><button id="source">',`<nav><button id="mode" aria-pressed="false" title="切换连续序列和 16 个定点">${count} 帧 · ${video?'视频':'补帧'}</button><button id="source">`)
@@ -92,7 +92,7 @@ if(refined){
 replace("</style>",read(base+"viewer.css")+"</style>")
 replace('<canvas width="972" height="1872"></canvas>',`<canvas width="${width}" height="${height}"></canvas>`)
 replace('<div id="angle">',`<section class="scrub"><input id="seek" type="range" aria-label="旋转角度" min="0" max="${count-1}" value="0" step="1"><div><button data-view="0">正面</button><button data-view="90">90°</button><button data-view="180">背面</button><button data-view="270">270°</button><button data-view="360">360°</button></div></section><div id="angle">`)
-replace('@@REF@@',base64(v1+'local/reference.png'))
+replace('@@REF@@',base64(source+'reference.png'))
 const script='const sequence='+JSON.stringify(manifest)+';\n'+read(base+'viewer.js')
 fs.writeFileSync(root+tag+'.html',shell+'<script>\n'+script+'\n</script></html>\n')
 console.log(tag,count,width,height)

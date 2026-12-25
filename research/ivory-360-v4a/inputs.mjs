@@ -1,16 +1,16 @@
-// Bake the 16 V1.1 stops into the white RGB camera used by the motion model.
+// Bake the 16 calibrated stops into the white RGB camera used by the motion model.
 // No mesh, foreground segmentation or external viewer is needed at this stage.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const dir=fileURLToPath(new URL('./local/keys/',import.meta.url))
-const src=fileURLToPath(new URL('../ivory-360-v1.1/',import.meta.url))
+const src=fileURLToPath(new URL('./',import.meta.url))
 const bounds=JSON.parse(fs.readFileSync(src+'bounds.json'))
 const W=400,H=960,S=900
 const names='f0 a1 a2 a3 a4 b1 b2 b3 b4 c3 c2 c1 d4 d3 d2 d1'.split(' ')
 const hem=[.520,.536,.537,.541,.544,.542,.542,.538,.535,.554,.555,.556,.556,.553,.550,.546]
-const decode=file=>execFileSync('ffmpeg',['-v','error','-i',src+'local/'+file,'-f','rawvideo','-pix_fmt','rgb24','-'],{maxBuffer:12e6})
+const decode=file=>execFileSync('ffmpeg',['-v','error','-i',src+'local/source/'+file,'-f','rawvideo','-pix_fmt','rgb24','-'],{maxBuffer:12e6})
 const source={ref:decode('reference.png')}
 const check=process.argv.includes('--check')
 if(!check)fs.mkdirSync(dir,{recursive:true})
@@ -19,7 +19,7 @@ names.forEach(([key,id],i)=>{
   const {w,l,r,top,bottom,mid}=bounds[key][id]
   const bytes=source[key]??=decode('strips/'+key+'.png')
   const rgb=Buffer.alloc(W*H*3,255)
-  // Inverse of the perspective calibration in V1.1 viewer.tpl.
+  // Apply the inverse perspective calibration for each pose.
   const k=(hem[i]-.52)/(.48*hem[i]),s=Math.hypot(1-k,2.25*k)
   for(let y=0;y<H;y++){
     const t=(y-(H-S)/2)/S,u=t/(1-k+k*t),v=top+(bottom-top)*u
