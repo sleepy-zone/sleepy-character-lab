@@ -39,6 +39,8 @@ SleepyZone Character Studio（角色工坊）是运行在 DeepSeek Harness 侧�
 
 解压后，用浏览器打开 `Ivory-360.html`。横向拖动旋转，或用原速、半速、四分之一速播放整圈 384 帧。可放大查看脸部和鞋履。演示可离线运行，无需安装角色工坊。
 
+**用自己的角色生成演示**。让支持参考图生图和本地命令的 agent 加载 [sleepy-character-orbit](skills/sleepy-character-orbit/SKILL.md)，上传一张角色全身图并说「用 $sleepy-character-orbit 生成 360° 交互 Demo」。Skill 自带脚本和播放器模板，可单独复制整个目录使用。侧背面由模型根据原图推测。
+
 ## 功能
 
 - **角色卡**：管理角色列表；两步创建（参考图 → 基本信息 + 生成）；同一角色可放多张参考图；Codex 补全资料，姓名按地区文化生成并避开已有角色名；四种卡面模板，带悬停版式示意。

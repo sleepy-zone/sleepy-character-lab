@@ -39,6 +39,8 @@ A 3:4 render composed from a character card, outfit, pose, and scene notes. The 
 
 Unzip the download and open `Ivory-360.html` in a browser. Drag to rotate, or play the 384-frame orbit at full, half or quarter speed. Zoom in to inspect the face and shoes. The demo runs offline without installing the plugin.
 
+**Make your own turntable.** Load [sleepy-character-orbit](skills/sleepy-character-orbit/SKILL.md) in an agent with reference-based image generation and local command access. Attach one full-body image and ask “Use $sleepy-character-orbit to make an interactive 360° demo.” The skill folder contains the scripts and viewer templates and works independently of this repo. The model infers unseen views.
+
 ## Features
 
 - **Character cards**: manage a character list; two-step creation (reference images → profile + generate); multiple reference images of the same character; Codex profile autofill with region-aware names that avoid existing names; four card templates with hover layout previews.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sleepy 360° 角色环绕"
+  short_description: "上传一张角色图，生成可拖动、缩放和慢放的 V4-A.6 风格离线环绕演示"
+  default_prompt: "使用 $sleepy-character-orbit 将我上传的角色图做成 V4-A.6 风格的 360° 交互 Demo，交付可离线打开的 HTML。"
