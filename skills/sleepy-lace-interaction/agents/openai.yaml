@@ -1,0 +1,4 @@
+interface:
+  display_name: "Filament 蕾丝交互"
+  short_description: "制作可拉扯、剪开并带有自然手指联动的 Three.js 蕾丝交互网页"
+  default_prompt: "用 $sleepy-lace-interaction 制作一款雾蓝色蕾丝袖套交互页，拉扯时手指自然弯曲，交付离线网页与源码。"
